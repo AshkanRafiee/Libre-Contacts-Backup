@@ -1,6 +1,6 @@
 Libre Contacts Backup, Android’de internet erişim izni olmadan rehberinizi yedekler. Hesap istemez, reklam göstermez, sizi izlemez ve internete dosya yüklemez. Yerel bir klasöre çevrimdışı yedek alabilirsiniz. Bir bulut depolama hizmetine ait klasör seçerseniz dosyaları o hizmet eşitleyebilir.
 
-- Zamanlanmış yedekleme: Seçtiğiniz saatte her gün, her hafta veya her ay otomatik yedek alın.
+- Ana ekrandan kişilerinizi yedekleyin, geri yükleyin veya dışa aktarın. Seçtiğiniz saatte her gün, her hafta veya her ay otomatik yedek alın.
 - Otomatik saklama: En yeni yedeklerden kaçını tutacağınızı belirleyin veya seçtiğiniz süreler içinde her günün, haftanın ve ayın en yeni yedeğini saklayın (örneğin 7 gün, 4 hafta ve 3 ay). Yalnızca yedek bulunan dönemler sayılır; sabit sayıda kopya garanti edilmez. Saklama kuralına uymayan eski yedekler, yeni bir yedek başarıyla alındıktan sonra silinir.
 - İsteğe bağlı şifreleme: Yedekleri parola ile AES-256-GCM kullanarak koruyun. Şifreleme varsayılan olarak kapalıdır. Elle dışa aktarılan CSV ve vCard dosyaları şifrelenmez.
 - Daha kapsamlı yedekler: Fotoğrafları, grupları ve standart vCard dışa aktarımında yer almayabilen ek Android kişi alanlarını saklayın. Hangi veri kategorilerinin geri yükleneceğini siz seçin.

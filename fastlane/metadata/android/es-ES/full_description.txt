@@ -1,6 +1,6 @@
 Libre Contacts Backup guarda una copia de tus contactos sin permiso de acceso a Internet en Android. No requiere cuenta, no muestra anuncios, no te rastrea ni sube archivos. Puedes guardar las copias en una carpeta local sin conexión. Si eliges una carpeta de un servicio en la nube, ese servicio puede sincronizar los archivos.
 
-- Copias programadas: haz copias automáticas a la hora que elijas, a diario, cada semana o cada mes.
+- Haz una copia, restaura o exporta tus contactos desde la pantalla principal. Programa copias automáticas a la hora que elijas, a diario, cada semana o cada mes.
 - Conservación automática: elige cuántas copias recientes guardar o conserva la más reciente de cada día, semana y mes dentro de los plazos que fijes, por ejemplo, 7 días, 4 semanas y 3 meses. Solo cuentan los periodos en los que hay una copia; no se garantiza una cantidad fija. Las copias antiguas que quedan fuera de la regla se eliminan tras completarse una copia con éxito.
 - Cifrado opcional: protege las copias con contraseña mediante AES-256-GCM. Está desactivado por defecto y las exportaciones manuales a CSV y vCard no se cifran.
 - Copias más completas: guarda fotos, grupos y otros campos de los contactos de Android que una exportación vCard normal puede omitir. Elige qué categorías de datos quieres restaurar.

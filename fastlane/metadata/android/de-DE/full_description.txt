@@ -1,6 +1,6 @@
 Libre Contacts Backup sichert deine Android-Kontakte ohne Internetberechtigung. Die App braucht kein Konto, zeigt keine Werbung, verfolgt dich nicht und lädt keine Dateien hoch. In einem lokalen Ordner funktioniert die Sicherung auch offline. Wählst du einen Ordner bei einem Cloud-Speicherdienst, kann der Dienst die Dateien synchronisieren.
 
-- Automatische Sicherungen: täglich, wöchentlich oder monatlich zu der von dir gewählten Uhrzeit.
+- Sichern, Wiederherstellen und Exportieren direkt vom Startbildschirm. Wähle eine Uhrzeit für tägliche, wöchentliche oder monatliche automatische Sicherungen.
 - Automatische Aufbewahrung: Lege fest, wie viele der neuesten Sicherungen du behalten willst, oder behalte je Tag, Woche und Monat die jeweils neueste Sicherung innerhalb deiner gewählten Zeiträume, etwa 7 Tage, 4 Wochen und 3 Monate. Nur Zeiträume mit einer vorhandenen Sicherung zählen; eine feste Anzahl ist nicht garantiert. Ältere Sicherungen, die nicht unter die Regel fallen, werden erst nach einer erfolgreichen Sicherung gelöscht.
 - Schutz per Passwort: Die optionale AES-256-GCM-Verschlüsselung für Sicherungen ist standardmäßig aus. Manuelle CSV- und vCard-Exporte bleiben unverschlüsselt.
 - Mehr Kontaktdaten sichern: Die App speichert Fotos, Gruppen und zusätzliche Android-Kontaktfelder, die beim normalen vCard-Export fehlen können. Du entscheidest, welche Datenkategorien wiederhergestellt werden.

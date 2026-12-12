@@ -17,7 +17,7 @@
   <a href="https://myket.ir/app/com.ashkanrafiee.librecontactsbackup">Myket</a>
 </p>
 
-Back up your Android contacts now or on a schedule. Choose where the files go, how long to keep them, and whether to lock them with a password.
+Back up, restore, or export your Android contacts from the home screen. Follow progress during manual backups and restores. Schedule automatic backups and choose where they go, how long to keep them, and whether to lock them with a password.
 
 ## Private by design
 
@@ -36,9 +36,9 @@ Libre Contacts Backup has **no Android internet permission** and no cloud servic
 ## A look inside
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-backup.png" width="230" alt="Overview showing the local backup folder, daily schedule, retention, and encryption">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-backup.png" width="230" alt="Home screen showing backup, export, and restore actions with a fixed Display and About dock">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-schedule.png" width="230" alt="Backup schedule with daily, weekly, and monthly options">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-retention.png" width="230" alt="Automatic retention settings with separate daily, weekly, and monthly windows">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-retention.png" width="230" alt="Automatic backup retention options for keeping backups of different ages">
 </p>
 
 ## Before you start

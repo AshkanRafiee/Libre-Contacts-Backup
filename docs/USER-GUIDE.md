@@ -8,6 +8,8 @@ Libre Contacts Backup requires Android 8.0 or later.
 2. If you want password protection, turn on **Encryption** before making the backup.
 3. Tap **Back up now**, grant Contacts access if prompted, and check that the backup completed.
 
+During a manual backup, the app shows how many contacts have been included out of the total, including any readable SIM contacts. The count can reach the total while the app is still finishing the backup file. Wait for the completion message.
+
 No internet connection is needed for a local folder. If you choose a cloud-backed folder, its provider may sync the files; Libre Contacts Backup does not upload them. Before resetting, replacing, or trading in a phone, confirm the archive is there and keep a copy off the phone.
 
 ## Schedule backups
@@ -54,6 +56,8 @@ Keep the original password somewhere safe outside the app. You’ll need it to o
 2. Review the category counts and choose what to include. Contact information, photos, and groups are selected by default.
 3. Tap **Restore**, keep the app open, and check the result for errors or warnings. Skipped data stays in the original archive, which is never modified by a restore.
 
+The app shows when it’s checking the backup, preparing to restore, and finishing up. While it restores contacts, it counts processed contacts separately from those successfully restored.
+
 **Account/source information** and **Additional contact data** are off by default:
 
 - **Account/source information** carries over the original account details for ordinary contact entries. Leave it off to restore those entries locally, especially when moving to a different device or account. Restoring account details does not set up or sign in to the account.
@@ -69,7 +73,7 @@ When the archive has SIM entries, **SIM card contacts** is selected by default. 
 
 ## Display and support
 
-Open **Display** in the footer to set the app language or choose the system, light, or dark theme.
+Use **Display** in the bottom bar on the home screen to set the app language or choose the system, light, or dark theme. Open **About** and tap the app card to see what’s new in your installed version, even offline. Release notes are available in Persian and English; other app languages show the English notes.
 
 To share a problem report, open **About → Report a problem**. Choose whether to include technical diagnostics, then select an email or sharing app. Nothing is sent automatically. Optional diagnostics include app and Android versions, device and build details, and backup and permission status. They don’t include contact data, passwords, archives, storage paths, or backup error messages. Review any text you add before sending, and don’t attach an archive to a public report.
 

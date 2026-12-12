@@ -1,6 +1,6 @@
 Libre Contacts Backup sauvegarde vos contacts sans autorisation d’accès à Internet sur Android. Pas de compte, de publicité ni de suivi : l’application n’envoie aucun fichier en ligne. Les sauvegardes dans un dossier local fonctionnent hors ligne. Si vous choisissez un dossier associé à un service de stockage en ligne, ce service peut synchroniser les fichiers.
 
-- Sauvegardes programmées : chaque jour, chaque semaine ou chaque mois, à l’heure de votre choix.
+- Sauvegardez, restaurez ou exportez vos contacts depuis l’écran d’accueil. Programmez des sauvegardes quotidiennes, hebdomadaires ou mensuelles à l’heure de votre choix.
 - Conservation automatique : choisissez le nombre de sauvegardes récentes à garder, ou gardez la plus récente de chaque jour, semaine et mois dans les limites fixées, par exemple 7 jours, 4 semaines et 3 mois. Seules les périodes où une sauvegarde existe comptent : aucun nombre de copies n’est garanti. Les anciennes sauvegardes qui ne sont plus à conserver sont supprimées après une sauvegarde réussie.
 - Chiffrement facultatif : protégez les sauvegardes par mot de passe avec AES-256-GCM. Le chiffrement est désactivé par défaut et les exports manuels en CSV ou vCard ne sont pas chiffrés.
 - Sauvegardes plus complètes : conservez les photos, les groupes et d’autres champs de contacts Android qu’un export vCard classique peut ignorer. Vous choisissez les catégories de données à restaurer.
