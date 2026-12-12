@@ -1,5 +1,6 @@
 package com.ashkanrafiee.librecontactsbackup.archive;
 
+import android.annotation.TargetApi;
 import android.content.ContentProviderOperation;
 import android.content.ContentResolver;
 import android.content.ContentUris;
@@ -187,18 +188,19 @@ public final class ContactsSnapshotRestorer {
                                          AndroidContactsSnapshot snapshot,
                                          RestoreOptions options,
                                          SimRestoreDestination simDestination,
-                                         int targetSubId,
-                                         RestoreProgress progress) {
+                                          int targetSubId,
+                                          RestoreProgress progress) {
 
+        if (progress != null) progress.phase(RestoreProgress.Phase.PREPARING);
         RestoreResult result = new RestoreResult();
         result.contactsRead = snapshot.getContactCount();
         result.rawContactsRead = snapshot.getRawContactCount();
         result.dataRowsRead = snapshot.getDataRowCount();
 
         Log.i(TAG, "=== Starting restore ===");
-        Log.i(TAG, "Snapshot: " + snapshot.getContactCount() + " contacts, "
-                + snapshot.getRawContactCount() + " raw contacts, "
-                + snapshot.getDataRowCount() + " data rows, "
+        Log.i(TAG, "Snapshot: " + result.contactsRead + " contacts, "
+                + result.rawContactsRead + " raw contacts, "
+                + result.dataRowsRead + " data rows, "
                 + snapshot.getGroups().size() + " groups, "
                 + "categories=" + options.selectedCategories());
 
@@ -209,7 +211,10 @@ public final class ContactsSnapshotRestorer {
                 ? buildGroupMapping(resolver, snapshot)
                 : Collections.emptyMap();
 
-        int totalContacts = snapshot.getContactCount();
+        int totalContacts = result.contactsRead;
+        boolean restoreSim = options.includes(RestoreCategory.SIM_CONTACTS);
+        int totalSim = restoreSim && simDestination != null ? snapshot.getSimContactCount() : 0;
+        RecordProgress records = new RecordProgress(progress, totalContacts + totalSim);
         int current = 0;
         ArrayList<Long> restoredRawContactIds = new ArrayList<>();
         // Which source Contact (by loop index) each restored RawContact id came
@@ -220,13 +225,11 @@ public final class ContactsSnapshotRestorer {
 
         for (AndroidContactSnapshot contact : snapshot.contacts) {
             current++;
-            if (progress != null) {
-                progress.update("Restoring " + current + " of " + totalContacts, current, totalContacts);
-            }
-
+            boolean restored = false;
             try {
                 List<Long> newRawContactIds = restoreContact(resolver, contact, result, groupIdMapping, options);
                 if (!newRawContactIds.isEmpty()) {
+                    restored = true;
                     result.contactsCreated++;
                     for (Long id : newRawContactIds) {
                         restoredRawContactIds.add(id);
@@ -243,12 +246,16 @@ public final class ContactsSnapshotRestorer {
                 Log.e(TAG, "Failed to restore contact #" + current, e);
                 result.addError("Failed to restore contact: " + e.getMessage());
             }
+            if (progress != null) {
+                progress.update("Restoring " + current + " of " + totalContacts, current, totalContacts);
+            }
+            records.processed(restored);
         }
 
         separateAccidentallyMergedContacts(resolver, restoredRawContactIds, sourceContactIndexByRawId, result);
 
-        if (options.includes(RestoreCategory.SIM_CONTACTS)) {
-            restoreSimEntries(context, snapshot, simDestination, targetSubId, result);
+        if (restoreSim) {
+            restoreSimEntries(context, snapshot, simDestination, targetSubId, result, records);
         }
 
         if (result.groupMembershipsUnrestored > 0) {
@@ -1291,8 +1298,48 @@ public final class ContactsSnapshotRestorer {
         }
     }
 
+    @FunctionalInterface
     public interface RestoreProgress {
+        enum Phase { PREPARING, FINALIZING }
+
         void update(String message, int current, int total);
+
+        /** Called for restore work without individual contact outcomes to report. */
+        default void phase(Phase phase) {}
+
+        /**
+         * Starts at zero and advances after each source contact has an outcome.
+         * The total includes device contacts considered for the selected data
+         * categories and SIM entries only when selected. Skipped and failed
+         * contacts count as processed. A SIM contact restored to either or
+         * both destinations counts as one restored contact.
+         */
+        default void records(int processed, int total, int restored) {}
+    }
+
+    private static final class RecordProgress {
+        private final RestoreProgress progress;
+        private final int total;
+        private int processed;
+        private int restored;
+
+        RecordProgress(RestoreProgress progress, int total) {
+            this.progress = progress;
+            this.total = total;
+            report();
+        }
+
+        void processed(boolean wasRestored) {
+            processed++;
+            if (wasRestored) restored++;
+            report();
+        }
+
+        private void report() {
+            if (progress == null) return;
+            progress.records(processed, total, restored);
+            if (processed == total) progress.phase(RestoreProgress.Phase.FINALIZING);
+        }
     }
 
     // ============================================================
@@ -1300,6 +1347,11 @@ public final class ContactsSnapshotRestorer {
     // ============================================================
 
     private static final Uri LEGACY_ICC_ADN_URI = Uri.parse("content://icc/adn");
+
+    @FunctionalInterface
+    private interface SimOutcome {
+        void complete(int index, boolean restored);
+    }
 
     /**
      * Restores the snapshot's SIM card entries according to the chosen
@@ -1311,9 +1363,10 @@ public final class ContactsSnapshotRestorer {
      */
     private static void restoreSimEntries(Context context,
                                            AndroidContactsSnapshot snapshot,
-                                           SimRestoreDestination destination,
-                                           int targetSubId,
-                                           RestoreResult result) {
+                                            SimRestoreDestination destination,
+                                            int targetSubId,
+                                            RestoreResult result,
+                                            RecordProgress records) {
         List<SimContact> sims = snapshot.getSimContacts();
         result.simContactsRead = sims.size();
         if (sims.isEmpty() || destination == null) return;
@@ -1327,14 +1380,19 @@ public final class ContactsSnapshotRestorer {
         boolean[] onSim = new boolean[sims.size()];
 
         if (toDevice) {
-            restoreSimToDevice(context, sims, onDevice, result);
+            restoreSimToDevice(context, sims, result, (index, restored) -> {
+                onDevice[index] = restored;
+                if (!toSim) records.processed(restored);
+            });
         }
 
         if (toSim) {
-            List<Integer> failedSimIndices = writeSimToCard(context.getContentResolver(), sims, targetSubId);
-            for (int i = 0; i < sims.size(); i++) {
-                onSim[i] = !failedSimIndices.contains(i);
-            }
+            List<Integer> failedSimIndices = writeSimToCard(context.getContentResolver(), sims, targetSubId,
+                    (index, restored) -> {
+                        onSim[index] = restored;
+                        // SIM-only failures remain pending until the device fallback.
+                        if (restored || toDevice) records.processed(restored || onDevice[index]);
+                    });
             result.simContactsRestoredSim += sims.size() - failedSimIndices.size();
             if (!failedSimIndices.isEmpty()) {
                 result.addWarning(context.getString(R.string.sim_restore_failed_warning, failedSimIndices.size()));
@@ -1344,11 +1402,10 @@ public final class ContactsSnapshotRestorer {
                     // and say so, rather than losing them.
                     List<SimContact> fallback = new ArrayList<>();
                     for (int i : failedSimIndices) fallback.add(sims.get(i));
-                    boolean[] fallbackOk = new boolean[fallback.size()];
-                    restoreSimToDevice(context, fallback, fallbackOk, result);
-                    for (int k = 0; k < failedSimIndices.size(); k++) {
-                        onDevice[failedSimIndices.get(k)] = fallbackOk[k];
-                    }
+                    restoreSimToDevice(context, fallback, result, (index, restored) -> {
+                        onDevice[failedSimIndices.get(index)] = restored;
+                        records.processed(restored);
+                    });
                     result.addWarning(context.getString(R.string.sim_restore_fallback_warning, failedSimIndices.size()));
                 }
             }
@@ -1375,12 +1432,12 @@ public final class ContactsSnapshotRestorer {
      * RawContact with its name/phone rows), then runs the same cross-source
      * aggregation fixup as the main restore so two SIM entries that happen to
      * share a name can never silently merge into one contact. Resolves
-     * {@code ok[i]} to true when sims[i] produced at least one RawContact.
+     * each entry's outcome when it has finished writing the contact.
      */
     private static void restoreSimToDevice(Context context,
                                             List<SimContact> sims,
-                                            boolean[] ok,
-                                            RestoreResult result) {
+                                            RestoreResult result,
+                                            SimOutcome outcome) {
         if (sims.isEmpty()) return;
         AndroidContactsSnapshot mapped = SimSnapshotMapper.toSnapshot(sims);
         ContentResolver resolver = context.getContentResolver();
@@ -1390,11 +1447,12 @@ public final class ContactsSnapshotRestorer {
         int index = 0;
         for (AndroidContactSnapshot contact : mapped.contacts) {
             index++;
+            boolean restored = false;
             try {
                 List<Long> ids = restoreContact(resolver, contact, result,
                         Collections.emptyMap(), RestoreOptions.of(RestoreCategory.CONTACT_INFO));
                 if (!ids.isEmpty()) {
-                    ok[index - 1] = true;
+                    restored = true;
                     result.contactsCreated++;
                     result.simContactsRestoredDevice++;
                     for (Long id : ids) {
@@ -1408,6 +1466,7 @@ public final class ContactsSnapshotRestorer {
                 Log.e(TAG, "Failed to restore SIM entry to device", e);
                 result.addError("Failed to restore a SIM contact: " + e.getMessage());
             }
+            outcome.complete(index - 1, restored);
         }
 
         separateAccidentallyMergedContacts(resolver, restoredIds, sourceContactIndexByRawId, result);
@@ -1424,11 +1483,16 @@ public final class ContactsSnapshotRestorer {
      * of the entries that could not be written, so callers can fall back or
      * report.
      */
-    private static List<Integer> writeSimToCard(ContentResolver resolver, List<SimContact> sims, int targetSubId) {
+    private static List<Integer> writeSimToCard(ContentResolver resolver, List<SimContact> sims,
+                                                int targetSubId, SimOutcome outcome) {
         List<Integer> failed = new ArrayList<>();
         for (int i = 0; i < sims.size(); i++) {
             SimContact sim = sims.get(i);
-            if (sim.number == null || sim.number.isEmpty()) { failed.add(i); continue; }
+            if (sim.number == null || sim.number.isEmpty()) {
+                failed.add(i);
+                outcome.complete(i, false);
+                continue;
+            }
             boolean ok = false;
             try {
                 if (targetSubId >= 0) {
@@ -1466,10 +1530,12 @@ public final class ContactsSnapshotRestorer {
                 Log.e(TAG, "SIM write failed for entry " + i, e);
             }
             if (!ok) failed.add(i);
+            outcome.complete(i, ok);
         }
         return failed;
     }
 
+    @TargetApi(Build.VERSION_CODES.S)
     private static boolean writeOneToModernSim(ContentResolver resolver, SimContact sim, int targetSubId) throws Exception {
         int subId = targetSubId >= 0 ? targetSubId
                 : sim.subscriptionId >= 0 ? sim.subscriptionId : defaultSimSubscriptionId(resolver);
@@ -1489,6 +1555,7 @@ public final class ContactsSnapshotRestorer {
         return resolver.insert(LEGACY_ICC_ADN_URI, values) != null;
     }
 
+    @TargetApi(Build.VERSION_CODES.S)
     private static int defaultSimSubscriptionId(ContentResolver resolver) throws Exception {
         String[] projection = {
                 SimPhonebookContract.ElementaryFiles.SUBSCRIPTION_ID,

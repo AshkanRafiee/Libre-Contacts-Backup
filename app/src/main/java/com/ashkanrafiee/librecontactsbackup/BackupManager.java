@@ -129,7 +129,7 @@ public final class BackupManager {
     // children, and the outcome is written to prefs, so two overlapping runs
     // (a scheduled run colliding with a manual one, or two alarms after the
     // process was killed and restarted) would step on each other. Manual runs
-    // are also guarded by MainActivity.backupRunning; this flag is the
+    // are also guarded by the dashboard's active operation; this flag is the
     // process-wide backstop covering every entry point.
     private static final AtomicBoolean runInFlight = new AtomicBoolean(false);
 
@@ -142,6 +142,21 @@ public final class BackupManager {
      *   dropped when the user is waiting for the result.
      */
     public static BackupOutcome runBackup(Context c, boolean notify, boolean boundedSimRead) {
+        return runBackup(c, notify, boundedSimRead, null);
+    }
+
+    @FunctionalInterface
+    public interface BackupProgress {
+        /**
+         * Runs on the backup thread with zero and the combined device/SIM total,
+         * then once after each canonical contact record is serialized. Reaching
+         * the total leaves archive generation and saving still in progress.
+         */
+        void update(int exported, int total);
+    }
+
+    public static BackupOutcome runBackup(Context c, boolean notify, boolean boundedSimRead,
+                                          BackupProgress progress) {
         if (!runInFlight.compareAndSet(false, true)) {
             Log.w("LibreContactsBackup", "Skipping a backup run because another one is already in progress");
             String busy = c.getString(R.string.backup_already_running);
@@ -151,11 +166,12 @@ public final class BackupManager {
             recordLastRun(c, false, busy);
             return new BackupOutcome(false, busy);
         }
-        try { return doRunBackup(c, notify, boundedSimRead); }
+        try { return doRunBackup(c, notify, boundedSimRead, progress); }
         finally { runInFlight.set(false); }
     }
 
-    private static BackupOutcome doRunBackup(Context c, boolean notify, boolean boundedSimRead) {
+    private static BackupOutcome doRunBackup(Context c, boolean notify, boolean boundedSimRead,
+                                             BackupProgress progress) {
         try {
             if (folder(c).isEmpty()) {
                 String message = c.getString(R.string.error_choose_folder_first);
@@ -192,7 +208,7 @@ public final class BackupManager {
             }
 
             ByteArrayOutputStream zipOutput = new ByteArrayOutputStream();
-            BackupArchiveWriter.writeArchive(c, snapshot, zipOutput);
+            BackupArchiveWriter.writeArchive(c, snapshot, zipOutput, progress == null ? null : progress::update);
             byte[] archive = zipOutput.toByteArray();
             if (encrypted) archive = encryptArchive(archive, password);
 
@@ -337,6 +353,7 @@ public final class BackupManager {
      */
     public static BackupArchiveReader.ArchiveData openArchive(Context c, Uri file, String password,
                                                                RestoreProgress progress) throws Exception {
+        progress.phase(RestoreProgress.Phase.PREPARING);
         progress.update("Opening backup", 0, 0);
         byte[] data;
         try (InputStream in = c.getContentResolver().openInputStream(file)) {
@@ -412,8 +429,7 @@ public final class BackupManager {
     public static RestoreResult restoreWithOptions(Context c, AndroidContactsSnapshot snapshot,
                                                     RestoreOptions options, SimRestoreDestination simDestination,
                                                     int targetSubId, RestoreProgress progress) {
-        return ContactsSnapshotRestorer.restore(c, snapshot, options, simDestination, targetSubId,
-                (message, current, total) -> progress.update(message, current, total));
+        return ContactsSnapshotRestorer.restore(c, snapshot, options, simDestination, targetSubId, progress);
     }
 
     // ============================================================
@@ -567,7 +583,11 @@ public final class BackupManager {
 
     public static boolean isEncrypted(Context c, Uri file) throws Exception { try (InputStream in = c.getContentResolver().openInputStream(file)) { byte[] header = new byte[8]; int read = in.read(header); return read == 8 && (Arrays.equals(header, MAGIC) || Arrays.equals(header, MAGIC_V2)); } }
 
-    public interface RestoreProgress { void update(String message, int current, int total); }
+    @FunctionalInterface
+    public interface RestoreProgress extends ContactsSnapshotRestorer.RestoreProgress {
+        @Override
+        void update(String message, int current, int total);
+    }
 
     // ============================================================
     // Archive I/O

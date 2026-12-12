@@ -52,10 +52,25 @@ public final class NormalizedJsonExporter {
      * by versions without SIM support as if the key were absent.
      */
     public static String exportCanonical(AndroidContactsSnapshot snapshot) throws JSONException {
+        return exportCanonical(snapshot, null);
+    }
+
+    @FunctionalInterface
+    public interface ContactProgress {
+        void update(int exported, int total);
+    }
+
+    public static String exportCanonical(AndroidContactsSnapshot snapshot, ContactProgress progress)
+            throws JSONException {
+        int exported = 0;
+        int total = snapshot.getContactCount() + snapshot.getSimContactCount();
+        if (progress != null) progress.update(exported, total);
+
         JSONObject root = new JSONObject();
         JSONArray contactsArr = new JSONArray();
         for (AndroidContactSnapshot contact : snapshot.contacts) {
             contactsArr.put(contact.toJson());
+            if (progress != null) progress.update(++exported, total);
         }
         root.put("contacts", contactsArr);
 
@@ -68,6 +83,7 @@ public final class NormalizedJsonExporter {
         JSONArray simArr = new JSONArray();
         for (SimContact sim : snapshot.simContacts) {
             simArr.put(sim.toJson());
+            if (progress != null) progress.update(++exported, total);
         }
         root.put("simContacts", simArr);
 

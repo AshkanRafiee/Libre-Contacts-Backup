@@ -49,11 +49,17 @@ public final class BackupArchiveWriter {
     public static void writeArchive(Context context,
                                      AndroidContactsSnapshot snapshot,
                                      OutputStream outputStream) throws IOException {
+        writeArchive(context, snapshot, outputStream, null);
+    }
 
+    public static void writeArchive(Context context,
+                                     AndroidContactsSnapshot snapshot,
+                                     OutputStream outputStream,
+                                     NormalizedJsonExporter.ContactProgress progress) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(outputStream)) {
 
             // 1. Canonical lossless snapshot
-            byte[] canonicalJson = NormalizedJsonExporter.exportCanonical(snapshot).getBytes(StandardCharsets.UTF_8);
+            byte[] canonicalJson = NormalizedJsonExporter.exportCanonical(snapshot, progress).getBytes(StandardCharsets.UTF_8);
 
             // 2. Derived VCF
             byte[] vcf = VCardExporter.exportVcf(snapshot).getBytes(StandardCharsets.UTF_8);

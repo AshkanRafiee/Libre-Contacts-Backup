@@ -1,5 +1,6 @@
 package com.ashkanrafiee.librecontactsbackup.snapshot;
 
+import android.annotation.TargetApi;
 import android.content.ContentResolver;
 import android.database.Cursor;
 import android.net.Uri;
@@ -97,6 +98,7 @@ public final class SimContactsReader {
      * subscriptions via {@link SimPhonebookContract}. Pressed {@code null}
      * when the provider itself is absent/broken, so the caller can fall back.
      */
+    @TargetApi(Build.VERSION_CODES.S)
     private static List<SimContact> readModern(ContentResolver resolver) throws Exception {
         List<SimContact> out = new ArrayList<>();
         for (int subId : adnSubscriptionIds(resolver)) {
@@ -133,6 +135,7 @@ public final class SimContactsReader {
      * inserted SIM cards (there is one ADN per SIM slot). Delegates to the
      * legacy provider when the modern one is not present.
      */
+    @TargetApi(Build.VERSION_CODES.S)
     private static int[] adnSubscriptionIds(ContentResolver resolver) throws Exception {
         String[] projection = {
                 SimPhonebookContract.ElementaryFiles.SUBSCRIPTION_ID,
