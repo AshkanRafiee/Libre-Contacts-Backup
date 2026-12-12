@@ -8,7 +8,9 @@
     <string name="status_ready">Prêt pour une nouvelle sauvegarde</string>
     <string name="status_backing_up">Sauvegarde en cours…</string>
     <string name="status_last_backup">Dernière sauvegarde %1$s</string>
+    <string name="status_last_run">Dernière exécution %1$s</string>
     <string name="status_last_backup_outcome">Dernière exécution %1$s · %2$s</string>
+    <string name="status_no_result_yet">pas encore de résultat</string>
     <string name="backup_already_running">Une sauvegarde est déjà en cours.</string>
     <string name="hero_tagline_full">Privé, local, et prêt quand vous l\'êtes.</string>
     <string name="hero_tagline_compact">Privé et local.</string>
@@ -62,6 +64,16 @@
     <string name="schedule_daily_at">Chaque jour à %1$s</string>
     <string name="schedule_weekly_at">Chaque semaine le %1$s à %2$s</string>
     <string name="schedule_monthly_at">Chaque mois le jour %1$d à %2$s</string>
+    <string name="schedule_next">Prochaine exécution : %1$s</string>
+    <string name="schedule_restricted">Activité restreinte — autorisez l’activité en arrière-plan</string>
+    <string name="schedule_battery">Optimisation de la batterie activée — certaines sauvegardes risquent de ne pas s’effectuer</string>
+    <string name="schedule_exact_needed">Alarmes exactes désactivées — les sauvegardes peuvent être retardées</string>
+    <string name="exact_action_allow">Autoriser les alarmes et les rappels</string>
+    <string name="battery_nudge_title">Fiabiliser les sauvegardes planifiées</string>
+    <string name="battery_nudge_message">L’optimisation de la batterie peut retarder ou empêcher certaines sauvegardes automatiques. Désactivez-la pour Libre Contacts Backup afin que les sauvegardes s’effectuent à l’heure prévue.</string>
+    <string name="battery_action_allow">Désactiver l’optimisation de la batterie</string>
+    <string name="battery_action_later">Pas maintenant</string>
+    <string name="battery_open_settings">Ouvrir les paramètres</string>
 
     <string name="dialog_keep_title">Jeux de sauvegarde à conserver</string>
     <string name="keep_option_all">Tout conserver</string>
@@ -132,9 +144,13 @@
     <string name="backup_failed_prefix">Échec de la sauvegarde : %1$s</string>
     <string name="saved_contacts_message">Enregistré : %1$s</string>
 
+    <string name="backup_progress_exported">%1$d contacts exportés sur %2$d</string>
+    <string name="backup_progress_saving">Finalisation de la sauvegarde…</string>
     <string name="restore_progress_checking">Vérification de la sauvegarde</string>
     <string name="restore_progress_preparing">Préparation de la restauration</string>
     <string name="restore_progress_restoring_contacts">Restauration des contacts</string>
+    <string name="restore_progress_counts">%1$d contacts traités sur %2$d\nRestaurés : %3$d</string>
+    <string name="restore_progress_finalizing">Finalisation de la restauration…</string>
     <string name="restore_progress_note">Veuillez garder Libre Contacts Backup ouvert</string>
 
     <string name="restore_dialog_title">Restaurer les contacts</string>
@@ -184,6 +200,10 @@
     <string name="sim_target_card">Carte SIM %1$d</string>
 
     <string name="about_title">À propos</string>
+    <string name="about_back">Retour</string>
+    <string name="about_whats_new_hint">Nouveautés</string>
+    <string name="about_whats_new_in_version">Nouveautés de la version %1$s</string>
+    <string name="about_whats_new_unavailable">Les notes de version ne sont pas disponibles.</string>
     <string name="about_section_heading">À PROPOS DE CETTE APPLICATION</string>
     <string name="about_section_body">Un outil de sauvegarde de contacts privé et local avant tout. Vos sauvegardes planifiées restent sur l\'emplacement de stockage que vous choisissez, et les archives chiffrées sont protégées par votre mot de passe.</string>
     <string name="about_created_by_label">Créé par</string>
@@ -196,6 +216,7 @@
     <string name="about_footer">Libre Contacts Backup · Version %1$s</string>
     <string name="about_no_browser">Aucun navigateur disponible</string>
     <string name="about_report_issue_label">Signaler un problème</string>
+    <string name="about_report_issue_summary">Partager un rapport avec des données de diagnostic technique facultatives</string>
     <string name="report_issue_title">Signaler un problème</string>
     <string name="report_issue_consent_message">Voulez-vous ajouter des diagnostics techniques à la fin du rapport ? Ils contiennent des détails sur l’application et Android ainsi que l’état des fonctionnalités, mais jamais de données de contacts, numéros, adresses e-mail, mots de passe, sauvegardes ou chemins de stockage. Le texte du rapport ne sera partagé qu’après le choix d’une application d’e-mail ou de partage. Vous pouvez signaler le problème sans diagnostic.</string>
     <string name="report_issue_with_diagnostics">Joindre les diagnostics</string>

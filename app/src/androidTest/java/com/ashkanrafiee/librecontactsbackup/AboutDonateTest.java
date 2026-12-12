@@ -1,11 +1,9 @@
 package com.ashkanrafiee.librecontactsbackup;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNotNull;
 
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
+import android.view.ViewParent;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -22,28 +20,21 @@ public class AboutDonateTest {
     @Test public void about_screen_shows_the_donate_row_linking_to_the_donate_section() {
         try (ActivityScenario<AboutActivity> scenario = ActivityScenario.launch(AboutActivity.class)) {
             scenario.onActivity(activity -> {
-                View donateRow = findDonateRow(activity.getWindow().getDecorView(), activity.getString(R.string.about_donate_label));
-                assertTrue("donate row is missing", donateRow instanceof ViewGroup);
-                TextView value = (TextView) ((ViewGroup) donateRow).getChildAt(1);
-                assertEquals("donate row shows the wrong URL", DONATE_URL_ROW, value.getText().toString());
-                assertTrue("donate row is not clickable", donateRow.hasOnClickListeners());
+                View label = HomeAndAboutUiTest.findText(activity.getWindow().getDecorView(),
+                        activity.getString(R.string.about_donate_label));
+                assertNotNull("donate label is missing", label);
+                View donateRow = findClickableRow(label);
+                assertNotNull("donate row is not clickable", donateRow);
+                assertNotNull("donate row shows the wrong URL",
+                        HomeAndAboutUiTest.findText(donateRow, DONATE_URL_ROW));
             });
         }
     }
 
-    private View findDonateRow(View view, String label) {
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            if (group.getChildCount() == 2 && group.getChildAt(0) instanceof TextView
-                    && label.equals(((TextView) group.getChildAt(0)).getText().toString())) {
-                return group;
-            }
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findDonateRow(group.getChildAt(i), label);
-                if (found != null) {
-                    return found;
-                }
-            }
+    private View findClickableRow(View label) {
+        for (ViewParent parent = label.getParent(); parent instanceof View; parent = parent.getParent()) {
+            View view = (View) parent;
+            if (view.hasOnClickListeners()) return view;
         }
         return null;
     }

@@ -1,7 +1,36 @@
+import java.nio.file.Files
+
 plugins { id 'com.android.application' }
 
+abstract class GenerateReleaseNotes extends DefaultTask {
+    @Input abstract Property<Integer> getVersionCode()
+    @Input abstract Property<String> getEnglish()
+    @Input abstract Property<String> getPersian()
+    @OutputDirectory abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void generate() {
+        String english = getEnglish().get()
+        String persian = getPersian().get()
+        if (english.isBlank() || persian.isBlank()) {
+            throw new GradleException(
+                    "Add non-empty en-US and fa Fastlane changelogs for version code ${versionCode.get()}.")
+        }
+
+        write('raw', english)
+        write('raw-fa', persian)
+    }
+
+    private void write(String directory, String text) {
+        def file = outputDirectory.file("${directory}/release_notes.txt").get().asFile.toPath()
+        Files.createDirectories(file.parent)
+        Files.writeString(file, text)
+    }
+}
+
 android { namespace = 'com.ashkanrafiee.librecontactsbackup'; compileSdk 36; buildToolsVersion = '36.0.0'
-    defaultConfig { applicationId 'com.ashkanrafiee.librecontactsbackup'; minSdk 26; targetSdk 36; versionCode 34; versionName '2.9.0'
+    // Each release increments the previous release's versionCode by one.
+    defaultConfig { applicationId 'com.ashkanrafiee.librecontactsbackup'; minSdk 26; targetSdk 36; versionCode 35; versionName '2.10.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures { buildConfig true }
@@ -32,6 +61,23 @@ android { namespace = 'com.ashkanrafiee.librecontactsbackup'; compileSdk 36; bui
         vcsInfo { include = false }
     } }
     testOptions { managedDevices { localDevices { "pixel_6" { apiLevel = 36 } } } }
+    // Keep every language available to the in-app language picker, including offline.
+    bundle { language { enableSplit = false } }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def versionCode = variant.outputs[0].versionCode
+        def metadata = rootProject.layout.projectDirectory.dir('fastlane/metadata/android')
+        def englishFile = versionCode.map { code -> metadata.file("en-US/changelogs/${code}.txt") }
+        def persianFile = versionCode.map { code -> metadata.file("fa/changelogs/${code}.txt") }
+        def notes = tasks.register("generate${variant.name.capitalize()}ReleaseNotes", GenerateReleaseNotes) {
+            it.versionCode.set(versionCode)
+            it.english.set(providers.fileContents(englishFile).asText.orElse(''))
+            it.persian.set(providers.fileContents(persianFile).asText.orElse(''))
+        }
+        variant.sources.res.addGeneratedSourceDirectory(notes) { it.outputDirectory }
+    }
 }
 
 // Different javac versions can emit subtly different bytecode for the same

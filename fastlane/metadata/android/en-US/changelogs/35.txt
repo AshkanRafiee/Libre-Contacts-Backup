@@ -1,0 +1,3 @@
+- Manual backups show how many contacts are included so far out of the total. Restore shows how many were processed and how many were successfully restored.
+- Backup, restore, and export have their own space, with Display and About in a new bottom bar.
+- In About, tap the new card with the app icon to see what’s new offline. Report a problem is easier to find.

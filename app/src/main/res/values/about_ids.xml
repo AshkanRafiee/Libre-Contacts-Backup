@@ -1,0 +1,5 @@
+<resources>
+    <item type="id" name="about_hero" />
+    <item type="id" name="about_report_issue" />
+    <item type="id" name="about_scroll" />
+</resources>

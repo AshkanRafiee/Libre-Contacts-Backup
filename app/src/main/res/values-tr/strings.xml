@@ -8,7 +8,9 @@
     <string name="status_ready">Yeni bir yedekleme için hazır</string>
     <string name="status_backing_up">Yedekleniyor…</string>
     <string name="status_last_backup">Son yedekleme %1$s</string>
+    <string name="status_last_run">Son çalışma %1$s</string>
     <string name="status_last_backup_outcome">Son çalışma %1$s · %2$s</string>
+    <string name="status_no_result_yet">henüz sonuç yok</string>
     <string name="backup_already_running">Bir yedekleme zaten çalışıyor.</string>
     <string name="hero_tagline_full">Özel, yerel ve sen hazır olduğunda hazır.</string>
     <string name="hero_tagline_compact">Özel ve yerel.</string>
@@ -62,6 +64,16 @@
     <string name="schedule_daily_at">Her gün saat %1$s</string>
     <string name="schedule_weekly_at">Her hafta %1$s günü saat %2$s</string>
     <string name="schedule_monthly_at">Her ay ayın %1$d. günü saat %2$s</string>
+    <string name="schedule_next">Sonraki çalışma: %1$s</string>
+    <string name="schedule_restricted">Kısıtlı — arka plan etkinliğine izin ver</string>
+    <string name="schedule_battery">Pil optimizasyonu açık — yedeklemeler atlanabilir</string>
+    <string name="schedule_exact_needed">Kesin alarmlar kapalı — yedeklemeler gecikebilir</string>
+    <string name="exact_action_allow">Alarmlara ve hatırlatıcılara izin ver</string>
+    <string name="battery_nudge_title">Zamanlanmış yedeklemelerin düzenli yapılmasını sağla</string>
+    <string name="battery_nudge_message">Pil optimizasyonu, otomatik yedeklemelerin gecikmesine veya atlanmasına neden olabilir. Yedeklemelerin zamanında yapılması için Libre Contacts Backup uygulamasının pil optimizasyonunu kapat.</string>
+    <string name="battery_action_allow">Pil optimizasyonunu kapat</string>
+    <string name="battery_action_later">Şimdi değil</string>
+    <string name="battery_open_settings">Ayarları aç</string>
 
     <string name="dialog_keep_title">Saklanacak yedekleme setleri</string>
     <string name="keep_option_all">Tümünü sakla</string>
@@ -132,9 +144,13 @@
     <string name="backup_failed_prefix">Yedekleme başarısız oldu: %1$s</string>
     <string name="saved_contacts_message">Kaydedildi: %1$s</string>
 
+    <string name="backup_progress_exported">%2$d kişiden %1$d tanesi dışa aktarıldı</string>
+    <string name="backup_progress_saving">Yedekleme tamamlanıyor…</string>
     <string name="restore_progress_checking">Yedekleme denetleniyor</string>
     <string name="restore_progress_preparing">Geri yükleme hazırlanıyor</string>
     <string name="restore_progress_restoring_contacts">Kişiler geri yükleniyor</string>
+    <string name="restore_progress_counts">%2$d kişiden %1$d tanesi işlendi\nGeri yüklenen: %3$d</string>
+    <string name="restore_progress_finalizing">Geri yükleme tamamlanıyor…</string>
     <string name="restore_progress_note">Lütfen Libre Contacts Backup\'ı açık tut</string>
 
     <string name="restore_dialog_title">Kişileri geri yükle</string>
@@ -184,6 +200,10 @@
     <string name="sim_target_card">SIM kart %1$d</string>
 
     <string name="about_title">Hakkında</string>
+    <string name="about_back">Geri</string>
+    <string name="about_whats_new_hint">Yenilikler</string>
+    <string name="about_whats_new_in_version">%1$s sürümündeki yenilikler</string>
+    <string name="about_whats_new_unavailable">Sürüm notları kullanılamıyor.</string>
     <string name="about_section_heading">BU UYGULAMA HAKKINDA</string>
     <string name="about_section_body">Özel, önce yerel bir kişi yedekleme aracı. Zamanlanmış yedeklemelerin seçtiğin depolama konumunda kalır ve şifreli arşivler parolanla korunur.</string>
     <string name="about_created_by_label">Oluşturan</string>
@@ -196,6 +216,7 @@
     <string name="about_footer">Libre Contacts Backup · Sürüm %1$s</string>
     <string name="about_no_browser">Kullanılabilir tarayıcı yok</string>
     <string name="about_report_issue_label">Sorun bildir</string>
+    <string name="about_report_issue_summary">İsteğe bağlı teknik tanılama verileriyle rapor paylaş</string>
     <string name="report_issue_title">Sorun bildir</string>
     <string name="report_issue_consent_message">Teknik tanılamaları raporun sonuna eklemek ister misiniz? Uygulama ve Android ayrıntıları ile özellik durumunu içerir; ancak kişi verilerini, telefon numaralarını, e-posta adreslerini, parolaları, yedekleri veya depolama yollarını asla içermez. Rapor metni yalnızca bir e-posta veya paylaşım uygulaması seçtikten sonra paylaşılır. Tanılama olmadan da bildirim yapabilirsiniz.</string>
     <string name="report_issue_with_diagnostics">Tanılamaları ekle</string>

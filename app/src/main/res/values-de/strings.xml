@@ -8,7 +8,9 @@
     <string name="status_ready">Bereit für eine neue Sicherung</string>
     <string name="status_backing_up">Sicherung läuft…</string>
     <string name="status_last_backup">Letzte Sicherung %1$s</string>
+    <string name="status_last_run">Letzter Lauf %1$s</string>
     <string name="status_last_backup_outcome">Letzter Lauf %1$s · %2$s</string>
+    <string name="status_no_result_yet">noch kein Ergebnis</string>
     <string name="backup_already_running">Eine Sicherung läuft bereits.</string>
     <string name="hero_tagline_full">Privat, lokal und einsatzbereit, wann immer du willst.</string>
     <string name="hero_tagline_compact">Privat &amp; lokal.</string>
@@ -62,6 +64,16 @@
     <string name="schedule_daily_at">Täglich um %1$s</string>
     <string name="schedule_weekly_at">Wöchentlich am %1$s um %2$s</string>
     <string name="schedule_monthly_at">Monatlich am Tag %1$d um %2$s</string>
+    <string name="schedule_next">Nächster Lauf: %1$s</string>
+    <string name="schedule_restricted">Eingeschränkt — Hintergrundaktivität zulassen</string>
+    <string name="schedule_battery">Akkuoptimierung aktiv — Sicherungen können ausfallen</string>
+    <string name="schedule_exact_needed">Genaue Alarme deaktiviert — Sicherungen können sich verspäten</string>
+    <string name="exact_action_allow">Alarme und Erinnerungen zulassen</string>
+    <string name="battery_nudge_title">Geplante Sicherungen zuverlässig ausführen</string>
+    <string name="battery_nudge_message">Die Akkuoptimierung kann automatische Sicherungen verzögern oder ausfallen lassen. Deaktiviere sie für Libre Contacts Backup, damit die Sicherungen pünktlich ausgeführt werden.</string>
+    <string name="battery_action_allow">Akkuoptimierung deaktivieren</string>
+    <string name="battery_action_later">Nicht jetzt</string>
+    <string name="battery_open_settings">Einstellungen öffnen</string>
 
     <string name="dialog_keep_title">Sicherungssätze aufbewahren</string>
     <string name="keep_option_all">Alle behalten</string>
@@ -132,9 +144,13 @@
     <string name="backup_failed_prefix">Sicherung fehlgeschlagen: %1$s</string>
     <string name="saved_contacts_message">Gespeichert: %1$s</string>
 
+    <string name="backup_progress_exported">%1$d von %2$d Kontakten exportiert</string>
+    <string name="backup_progress_saving">Sicherung wird abgeschlossen…</string>
     <string name="restore_progress_checking">Sicherung wird geprüft</string>
     <string name="restore_progress_preparing">Wiederherstellung wird vorbereitet</string>
     <string name="restore_progress_restoring_contacts">Kontakte werden wiederhergestellt</string>
+    <string name="restore_progress_counts">%1$d von %2$d Kontakten verarbeitet\nWiederhergestellt: %3$d</string>
+    <string name="restore_progress_finalizing">Wiederherstellung wird abgeschlossen…</string>
     <string name="restore_progress_note">Bitte Libre Contacts Backup geöffnet lassen</string>
 
     <string name="restore_dialog_title">Kontakte wiederherstellen</string>
@@ -184,6 +200,10 @@
     <string name="sim_target_card">SIM-Karte %1$d</string>
 
     <string name="about_title">Info</string>
+    <string name="about_back">Zurück</string>
+    <string name="about_whats_new_hint">Was ist neu?</string>
+    <string name="about_whats_new_in_version">Was ist neu in Version %1$s?</string>
+    <string name="about_whats_new_unavailable">Die Versionshinweise sind nicht verfügbar.</string>
     <string name="about_section_heading">ÜBER DIESE APP</string>
     <string name="about_section_body">Ein privates, lokal ausgerichtetes Tool zur Kontaktsicherung. Deine geplanten Sicherungen bleiben an dem von dir gewählten Speicherort, und verschlüsselte Archive sind durch dein Passwort geschützt.</string>
     <string name="about_created_by_label">Erstellt von</string>
@@ -196,6 +216,7 @@
     <string name="about_footer">Libre Contacts Backup · Version %1$s</string>
     <string name="about_no_browser">Kein Browser verfügbar</string>
     <string name="about_report_issue_label">Problem melden</string>
+    <string name="about_report_issue_summary">Bericht mit optionalen technischen Diagnosedaten teilen</string>
     <string name="report_issue_title">Problem melden</string>
     <string name="report_issue_consent_message">Möchtest du technische Diagnosedaten am Ende des Berichts hinzufügen? Sie enthalten App- und Android-Details sowie den Funktionsstatus, aber niemals Kontaktdaten, Telefonnummern, E-Mail-Adressen, Passwörter, Backups oder Speicherpfade. Der Berichtstext wird erst geteilt, wenn du eine E-Mail- oder Teilen-App auswählst. Du kannst auch ohne Diagnosedaten melden.</string>
     <string name="report_issue_with_diagnostics">Diagnose anhängen</string>

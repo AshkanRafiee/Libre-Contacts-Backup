@@ -5,11 +5,10 @@ import android.annotation.SuppressLint;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.Canvas;
-import android.graphics.Paint;
+import android.content.res.ColorStateList;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.text.InputType;
@@ -19,6 +18,7 @@ import android.view.*;
 import android.widget.*;
 
 import com.ashkanrafiee.librecontactsbackup.archive.BackupArchiveReader;
+import com.ashkanrafiee.librecontactsbackup.archive.ContactsSnapshotRestorer;
 import com.ashkanrafiee.librecontactsbackup.retention.RetentionPolicy;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalysis;
@@ -37,23 +37,21 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final int FOLDER = 10, FILE = 11, MANUAL_CSV = 30, MANUAL_VCF = 31;
+    private static final int ACTION_HEIGHT_DP = 52;
+    private static final Handler UI = new Handler(Looper.getMainLooper());
     int mint, background, card, muted;
     TextView status, statusDetail, exactBanner, folderValue, scheduleValue, keepValue, restoreStatus;
     Switch encryptionSwitch; Dialog restoreProgress; TextView restoreProgressText; String pendingManualFormat; boolean pendingBackup; int pendingScheduleMode; String pendingNotificationActions; boolean compact;
-    /** Spacing-only tightening: true on small screens (like {@link #compact}) OR any non-English language. Never used for font sizes or control heights — see {@link #build()}. */
-    boolean dense;
-    Button backupButton;
-    ProgressBar backupProgress;
-    // Process-wide (not per-instance) so a rotation in the middle of a backup
-    // can't reset the guard and allow a second concurrent backup to start.
-    static boolean backupRunning;
-    static WeakReference<MainActivity> resumed = new WeakReference<>(null);
+    Button backupButton, restoreButton;
+    private ProgressBar recordProgress;
+    private boolean showingOperation;
+    // Main-thread state for a writing operation, retained across Activity recreation.
+    private static ContactOperation activeOperation;
+    private static WeakReference<MainActivity> resumed = new WeakReference<>(null);
     Uri pendingRestoreUri;
 
     int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + .5f); }
     int resColor(int id) { return getResources().getColor(id); }
-    int v(int normal, int small) { return compact ? small : normal; }
-    int d(int normal, int small) { return dense ? small : normal; }
     int[] windowPixels() { if (Build.VERSION.SDK_INT >= 30) { Rect bounds = getWindowManager().getCurrentWindowMetrics().getBounds(); return new int[]{bounds.width(), bounds.height()}; } android.util.DisplayMetrics metrics = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getMetrics(metrics); return new int[]{metrics.widthPixels, metrics.heightPixels}; }
     TextView label(String value, float size, int color) {
         TextView view = new TextView(this);
@@ -134,115 +132,263 @@ public class MainActivity extends Activity {
     }
 
     void build() {
-        int[] window = windowPixels(); int widthPixels = window[0]; int heightPixels = window[1]; float density = getResources().getDisplayMetrics().density; // Responsive breakpoint in dp (≈360dp wide or ≈900dp tall): narrow/short windows go compact; larger windows keep the spacious composition. Pixel thresholds here would mis-trip on high-DPI displays.
-        compact = widthPixels / density <= 360 || heightPixels / density < 900;
-        // Translated strings routinely run a little longer than their English
-        // source, which on an otherwise spacious screen can be just enough to
-        // force a scroll English never needs. Shrinking text or control sizes to
-        // compensate would make the UI visibly smaller than English, so instead
-        // only the whitespace between elements (via d(), below) tightens up for
-        // any non-English language — same fonts, same button heights, just a
-        // little less air around them.
-        boolean nonEnglish = !"en".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
-        dense = compact || nonEnglish;
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(v(14, 8)), dp(20), dp(v(14, 8))); root.setBackgroundColor(background);
-        root.setOnApplyWindowInsetsListener((view, insets) -> { int top; int bottom; if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()); top = bars.top; bottom = bars.bottom; } else { top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom(); } view.setPadding(dp(20), top + dp(v(14, 8)), dp(20), bottom + dp(v(14, 8))); return insets; });
+        int[] window = windowPixels();
+        compact = window[0] <= dp(360) || window[1] < dp(900);
+        LinearLayout root = column();
+        root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
+        root.setPadding(dp(16), dp(8), dp(16), dp(8));
+        root.setBackgroundColor(background);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left, top, right, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets edges = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                left = edges.left; top = edges.top; right = edges.right; bottom = edges.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft(); top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight(); bottom = insets.getSystemWindowInsetBottom();
+            }
+            view.setPadding(left + dp(16), top + dp(8), right + dp(16), bottom + dp(8));
+            return insets;
+        });
         setContentView(root);
-        ScrollView scroll = new ScrollView(this); scroll.setClipToPadding(false); scroll.setFillViewport(true); scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setId(R.id.dashboard_scroll);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout body = column();
+        scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout brand = new LinearLayout(this); brand.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mark = label("LCB", compact ? 14 : 15, resColor(R.color.accent_ink)); mark.setGravity(Gravity.CENTER); mark.setTypeface(null, android.graphics.Typeface.BOLD); mark.setBackground(rounded(mint, 12)); mark.setContentDescription(getString(R.string.app_name)); brand.addView(mark, new LinearLayout.LayoutParams(dp(v(48, 45)), dp(v(38, 34))));
-        LinearLayout name = new LinearLayout(this); name.setOrientation(LinearLayout.VERTICAL);
-        name.addView(label(getString(R.string.app_name), compact ? 18 : 22, resColor(R.color.text_primary))); name.addView(label(getString(R.string.tagline_offline_private), 12, muted));
-        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-2, -2); nameParams.setMarginStart(dp(10)); brand.addView(name, nameParams);
-        header.addView(brand, new LinearLayout.LayoutParams(-1, -2));
-        body.addView(header, margins(0, 0, 0, v(12, 10)));
-
-        LinearLayout hero = new LinearLayout(this); hero.setOrientation(LinearLayout.VERTICAL); hero.setPadding(dp(v(14, 14)), dp(d(15, 14)), dp(v(14, 14)), dp(d(14, 14)));
-        hero.setBackground(gradient(new int[]{resColor(R.color.hero_grad_start), resColor(R.color.hero_grad_end)}, 22));
-        FrameLayout heroTop = new FrameLayout(this);
-        LinearLayout heroWords = new LinearLayout(this); heroWords.setOrientation(LinearLayout.VERTICAL);
-        heroWords.addView(label(getString(R.string.hero_label), 10, mint));
-        status = label(getString(R.string.status_ready), 18, resColor(R.color.text_primary)); status.setMaxLines(1); status.setEllipsize(TextUtils.TruncateAt.END); status.setPadding(0, dp(5), 0, 0); heroWords.addView(status);
-        statusDetail = label("", 13, resColor(R.color.subtitle)); statusDetail.setMaxLines(3); statusDetail.setEllipsize(TextUtils.TruncateAt.END); statusDetail.setPadding(0, dp(2), 0, dp(2)); statusDetail.setVisibility(View.GONE); heroWords.addView(statusDetail);
-        backupProgress = new ProgressBar(this);
-        backupProgress.setIndeterminate(true);
-        backupProgress.setVisibility(View.GONE);
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(dp(20), dp(20));
-        progressParams.setMargins(0, dp(4), 0, 0);
-        heroWords.addView(backupProgress, progressParams);
-        heroWords.addView(label(compact ? getString(R.string.hero_tagline_compact) : getString(R.string.hero_tagline_full), 12, resColor(R.color.subtitle)));
-        int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-        int orbitDp = compact ? Math.max(72, Math.min(82, (int) (widthDp * .23f))) : Math.max(88, Math.min(120, (int) (widthDp * .24f)));
-        FrameLayout.LayoutParams wordsParams = new FrameLayout.LayoutParams(-1, -2); wordsParams.setMarginEnd(dp(orbitDp + 12)); heroTop.addView(heroWords, wordsParams);
-        heroTop.addView(new ContactOrbit(this), new FrameLayout.LayoutParams(dp(orbitDp), dp(orbitDp), Gravity.END | Gravity.TOP)); hero.addView(heroTop);
-        Button backup = button(getString(R.string.backup_now), mint); backup.setTextColor(resColor(R.color.accent_ink)); backup.setOnClickListener(v -> backup());
-        backupButton = backup;
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(v(48, 44))); actionParams.setMargins(0, dp(v(12, 10)), 0, 0); hero.addView(backup, actionParams); body.addView(hero, margins(0, 0, 0, d(16, 18)));
-
-        // Visible at open with zero taps whenever the schedule is on but exact
-        // alarms are not granted: backups still run, just late. Tapping it
-        // opens the system Alarms & reminders screen directly. Hidden
-        // otherwise (see load()), so it never nags about an irrelevant state.
-        exactBanner = label("", 12, resColor(R.color.amber));
-        exactBanner.setBackground(rounded(card, 15));
-        exactBanner.setPadding(dp(14), dp(d(12, 10)), dp(14), dp(d(12, 10)));
-        exactBanner.setOnClickListener(v -> AlarmScheduler.openExactSettings(this));
-        exactBanner.setVisibility(View.GONE);
-        body.addView(exactBanner, margins(0, 0, 0, v(8, 5)));
-
-        body.addView(label(getString(R.string.section_pocket), 10, muted), margins(0, 0, 0, v(8, 5)));
-        folderValue = label(BackupManager.folderLabel(this), 13, resColor(R.color.link));
-        body.addView(setting(getString(R.string.setting_folder_title), getString(R.string.setting_folder_subtitle), folderValue, false, v -> chooseFolder()), margins(0, 0, 0, v(8, 5)));
-        scheduleValue = label(AlarmScheduler.displayLabel(this), 13, resColor(R.color.link));
-        body.addView(setting(getString(R.string.setting_schedule_title), getString(R.string.setting_schedule_subtitle), scheduleValue, false, v -> scheduleDialog()), margins(0, 0, 0, v(8, 5)));
-        keepValue = label(retentionLabel(this), 13, resColor(R.color.link));
-        body.addView(setting(getString(R.string.setting_retention_title), getString(R.string.setting_retention_subtitle), keepValue, false, v -> retentionDialog()), margins(0, 0, 0, v(8, 5)));
-        body.addView(setting(getString(R.string.setting_encryption_title), getString(R.string.setting_encryption_subtitle), null, true, v -> {}), margins(0, 0, 0, d(14, 16)));
-
-        body.addView(label(getString(R.string.section_export), 10, muted), margins(0, 0, 0, 3));
-        body.addView(label(getString(R.string.export_note_compact), 11, resColor(R.color.amber)), margins(0, 0, 0, v(8, 5)));
-        LinearLayout exports = new LinearLayout(this); exports.setOrientation(LinearLayout.HORIZONTAL);
-        Button csv = button(getString(R.string.export_csv), resColor(R.color.button_surface)); Button vcf = button(getString(R.string.export_vcf), resColor(R.color.button_surface));
-        csv.setOnClickListener(v -> manualExport("csv")); vcf.setOnClickListener(v -> manualExport("vcf"));
-        exports.addView(csv, new LinearLayout.LayoutParams(0, dp(v(48, 42)), 1)); LinearLayout.LayoutParams exportGap = new LinearLayout.LayoutParams(0, dp(v(48, 42)), 1); exportGap.setMargins(dp(v(8, 5)), 0, 0, 0); exports.addView(vcf, exportGap); body.addView(exports, margins(0, 0, 0, d(14, 16)));
-
-        body.addView(label(getString(R.string.section_restore), 10, muted), margins(0, 0, 0, v(8, 5)));
-        Button restore = button(getString(R.string.restore_button), resColor(R.color.button_surface)); restore.setTextColor(resColor(R.color.button_text)); restore.setOnClickListener(v -> chooseFile());
-        LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(-1, dp(v(48, 42))); restoreParams.setMargins(0, 0, 0, dp(v(10, 7))); body.addView(restore, restoreParams);
-        restoreStatus = label(getString(R.string.restore_status_none), 11, resColor(R.color.text_tertiary)); restoreStatus.setGravity(Gravity.CENTER); if (compact) restoreStatus.setVisibility(View.GONE); body.addView(restoreStatus, margins(0, 0, 0, 0));
-        LinearLayout footer = new LinearLayout(this); footer.setGravity(Gravity.CENTER);
-        TextView about = label(getString(R.string.footer_about), 11, resColor(R.color.link)); about.setOnClickListener(v -> startActivity(new Intent(this, AboutActivity.class)));
-        TextView footerSeparator = label("  ·  ", 11, resColor(R.color.text_tertiary));
-        TextView display = label(getString(R.string.display_menu), 11, resColor(R.color.link));
-        display.setContentDescription(getString(R.string.display_menu)); display.setOnClickListener(v -> displayDialog());
-        footer.addView(about); footer.addView(footerSeparator); footer.addView(display);
-        body.addView(footer, margins(0, d(12, 14), 0, 0));
+        body.addView(dashboardHeader(), margins(0, 0, 0, 10));
+        body.addView(backupCard(), viewportCard(12));
+        addBackupSettings(body);
+        addExportAndRestore(body);
+        root.addView(actionDock(), margins(0, 8, 0, 0));
         load();
     }
 
-    LinearLayout setting(String title, String subtitle, TextView value, boolean toggle, View.OnClickListener click) {
-        LinearLayout box = new LinearLayout(this); box.setGravity(Gravity.CENTER_VERTICAL); box.setPadding(dp(14), dp(d(12, 10)), dp(10), dp(d(12, 10)));
-        box.setBackground(rounded(card, 15));
-        LinearLayout words = new LinearLayout(this); words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(label(title, compact ? 14 : 15, resColor(R.color.text_primary))); words.addView(label(subtitle, compact ? 10 : 11, muted));
-        LinearLayout.LayoutParams wordParams = new LinearLayout.LayoutParams(0, -2, 1); wordParams.setMarginEnd(dp(8)); box.addView(words, wordParams);
-        if (toggle) {
-            Switch sw = new Switch(this); encryptionSwitch = sw; sw.setChecked(BackupManager.prefs(this).getBoolean("encrypted", false));
-            sw.setOnCheckedChangeListener((button, checked) -> configureEncryption(checked)); box.addView(sw);
+    private LinearLayout dashboardHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        header.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout name = column();
+        name.addView(label(getString(R.string.app_name), 22, resColor(R.color.text_primary)));
+        name.addView(label(getString(R.string.tagline_offline_private), 12, resColor(R.color.subtitle)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+        params.setMarginStart(dp(10));
+        header.addView(name, params);
+        return header;
+    }
+
+    private LinearLayout backupCard() {
+        LinearLayout hero = column();
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setPadding(dp(14), dp(10), dp(14), dp(10));
+        hero.setBackground(gradient(new int[]{resColor(R.color.hero_grad_start), resColor(R.color.hero_grad_end)}, 22));
+        hero.addView(label(getString(R.string.hero_label), 11, resColor(R.color.link)));
+        status = label(getString(R.string.status_ready), 18, resColor(R.color.text_primary));
+        hero.addView(status, margins(0, 2, 0, 0));
+        statusDetail = label("", 13, resColor(R.color.subtitle));
+        statusDetail.setVisibility(View.GONE);
+        hero.addView(statusDetail, margins(0, 2, 0, 2));
+        hero.addView(label(getString(compact ? R.string.hero_tagline_compact : R.string.hero_tagline_full),
+                12, resColor(R.color.subtitle)));
+        backupButton = dashboardButton(R.id.dashboard_backup, R.string.backup_now, mint, v -> backup());
+        hero.addView(backupButton, margins(0, 8, 0, 0));
+        return hero;
+    }
+
+    private void addBackupSettings(LinearLayout body) {
+        // load() shows the banner only when a configured schedule needs exact-alarm access.
+        exactBanner = label("", 12, resColor(R.color.amber));
+        exactBanner.setBackground(rounded(card, 15));
+        exactBanner.setPadding(dp(14), dp(8), dp(14), dp(8));
+        exactBanner.setMinimumHeight(dp(48));
+        exactBanner.setGravity(Gravity.CENTER_VERTICAL);
+        exactBanner.setOnClickListener(v -> AlarmScheduler.openExactSettings(this));
+        exactBanner.setVisibility(View.GONE);
+        body.addView(exactBanner, margins(0, 0, 0, 6));
+
+        addSectionHeading(body, R.string.section_pocket);
+        folderValue = label(BackupManager.folderLabel(this), 13, resColor(R.color.link));
+        body.addView(folderCard(), viewportCard(7));
+        scheduleValue = label(AlarmScheduler.displayLabel(this), 13, resColor(R.color.link));
+        keepValue = label(retentionLabel(this), 13, resColor(R.color.link));
+        View schedule = timingCard(R.string.setting_schedule_title, R.string.setting_schedule_subtitle,
+                scheduleValue, v -> scheduleDialog());
+        View retention = timingCard(R.string.setting_retention_title, R.string.setting_retention_subtitle,
+                keepValue, v -> retentionDialog());
+        android.content.res.Configuration config = getResources().getConfiguration();
+        if (config.screenWidthDp >= 360 && config.fontScale <= 1.15f) {
+            body.addView(pairedActions(schedule, retention), viewportCard(7));
         } else {
-            value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL); value.setMaxLines(1); value.setEllipsize(TextUtils.TruncateAt.END); value.setPadding(0, 0, dp(8), 0);
-            int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-            int valueWidth = widthDp < 360 ? 84 : widthDp < 420 ? 96 : 110;
-            boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            box.addView(value, new LinearLayout.LayoutParams(dp(valueWidth), dp(v(42, 36)))); TextView arrow = label(rtl ? "‹" : "›", 24, muted); arrow.setGravity(Gravity.CENTER); arrow.setPadding(dp(6), 0, 0, 0);
-            box.addView(arrow, new LinearLayout.LayoutParams(dp(28), dp(v(42, 36)))); box.setOnClickListener(click);
+            body.addView(schedule, viewportCard(7));
+            body.addView(retention, viewportCard(7));
         }
-        return box;
+        body.addView(encryptionCard(), viewportCard(12));
+    }
+
+    private void addExportAndRestore(LinearLayout body) {
+        int surface = resColor(R.color.button_surface);
+        addSectionHeading(body, R.string.section_export);
+        LinearLayout exports = column();
+        styleDashboardCard(exports);
+        exports.addView(label(getString(R.string.export_note_compact), 12, resColor(R.color.amber)));
+        Button csv = dashboardButton(R.id.dashboard_csv, R.string.export_csv, surface, v -> manualExport("csv"));
+        Button vcf = dashboardButton(R.id.dashboard_vcf, R.string.export_vcf, surface, v -> manualExport("vcf"));
+        exports.addView(pairedActions(csv, vcf), margins(0, 6, 0, 0));
+        body.addView(exports, viewportCard(12));
+
+        addSectionHeading(body, R.string.section_restore);
+        LinearLayout restore = column();
+        styleDashboardCard(restore);
+        restoreButton = dashboardButton(R.id.dashboard_restore, R.string.restore_button, surface, v -> chooseFile());
+        restore.addView(restoreButton, margins(0, 0, 0, 0));
+        restoreStatus = label(getString(R.string.restore_status_none), 12, resColor(R.color.subtitle));
+        restoreStatus.setGravity(Gravity.CENTER);
+        if (compact) restoreStatus.setVisibility(View.GONE);
+        restore.addView(restoreStatus, margins(0, 4, 0, 0));
+        body.addView(restore, viewportCard(0));
+    }
+
+    private LinearLayout folderCard() {
+        LinearLayout row = settingRow(R.string.setting_folder_title, R.string.setting_folder_subtitle);
+        folderValue.setGravity(Gravity.END);
+        folderValue.setMaxLines(2);
+        folderValue.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(folderValue, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(chevron(), new LinearLayout.LayoutParams(dp(20), -2));
+        makeCardClickable(row, v -> chooseFolder());
+        return row;
+    }
+
+    private LinearLayout encryptionCard() {
+        LinearLayout row = settingRow(R.string.setting_encryption_title, R.string.setting_encryption_subtitle);
+        encryptionSwitch = new Switch(this);
+        encryptionSwitch.setContentDescription(getString(R.string.setting_encryption_title));
+        encryptionSwitch.setChecked(BackupManager.prefs(this).getBoolean("encrypted", false));
+        encryptionSwitch.setOnCheckedChangeListener((button, checked) -> configureEncryption(checked));
+        row.addView(encryptionSwitch, new LinearLayout.LayoutParams(dp(56), dp(48)));
+        return row;
+    }
+
+    private LinearLayout settingRow(int title, int subtitle) {
+        LinearLayout row = new LinearLayout(this);
+        styleDashboardCard(row);
+        LinearLayout words = column();
+        words.addView(label(getString(title), 15, resColor(R.color.text_primary)));
+        if (subtitle != 0) words.addView(label(getString(subtitle), 12, muted));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 2);
+        params.setMarginEnd(dp(8));
+        row.addView(words, params);
+        return row;
+    }
+
+    private View timingCard(int title, int subtitle, TextView value, View.OnClickListener click) {
+        LinearLayout tile = column();
+        styleDashboardCard(tile);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(label(getString(title), 15, resColor(R.color.text_primary)),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        heading.addView(chevron(), new LinearLayout.LayoutParams(dp(16), -2));
+        tile.addView(heading);
+        tile.addView(label(getString(subtitle), 12, muted));
+        value.setGravity(Gravity.START);
+        tile.addView(value, margins(0, 4, 0, 0));
+        makeCardClickable(tile, click);
+        return tile;
+    }
+
+    private TextView chevron() {
+        boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        TextView arrow = label(rtl ? "‹" : "›", 22, muted);
+        arrow.setTextDirection(View.TEXT_DIRECTION_LTR);
+        arrow.setGravity(Gravity.CENTER);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return arrow;
+    }
+
+    private void makeCardClickable(View view, View.OnClickListener click) {
+        view.setForeground(new RippleDrawable(dashboardRipple(), null, rounded(card, 16)));
+        view.setOnClickListener(click);
+        view.setFocusable(true);
+    }
+
+    private LinearLayout actionDock() {
+        Button display = dockButton(R.id.dashboard_display, R.string.display_menu, R.drawable.ic_dock_display,
+                v -> displayDialog());
+        Button about = dockButton(R.id.dashboard_about, R.string.footer_about, R.drawable.ic_dock_about,
+                v -> startActivity(new Intent(this, AboutActivity.class)));
+        LinearLayout dock = pairedActions(display, about);
+        dock.setId(R.id.dashboard_action_dock);
+        return dock;
+    }
+
+    private Button dockButton(int id, int label, int icon, View.OnClickListener click) {
+        Button action = dashboardButton(id, label, resColor(R.color.button_surface), click);
+        action.setPadding(dp(8), dp(3), dp(8), dp(3));
+        action.setCompoundDrawablesRelativeWithIntrinsicBounds(0, icon, 0, 0);
+        action.setCompoundDrawablePadding(dp(2));
+        action.setCompoundDrawableTintList(ColorStateList.valueOf(resColor(R.color.link)));
+        action.setBackground(new RippleDrawable(dashboardRipple(),
+                rounded(resColor(R.color.button_surface), 14), null));
+        return action;
+    }
+
+    private ColorStateList dashboardRipple() {
+        return ColorStateList.valueOf((resColor(R.color.link) & 0x00ffffff) | 0x26000000);
+    }
+
+    private Button dashboardButton(int id, int label, int fill, View.OnClickListener click) {
+        Button action = button(getString(label), fill);
+        action.setId(id);
+        action.setMinimumHeight(dp(ACTION_HEIGHT_DP));
+        action.setTextColor(resColor(fill == mint ? R.color.accent_ink : R.color.button_text));
+        action.setPadding(dp(12), dp(6), dp(12), dp(6));
+        action.setOnClickListener(click);
+        return action;
+    }
+
+    private LinearLayout pairedActions(View first, View second) {
+        LinearLayout row = new LinearLayout(this);
+        row.setBaselineAligned(false);
+        LinearLayout.LayoutParams firstParams = new LinearLayout.LayoutParams(0, -1, 1);
+        firstParams.setMarginEnd(dp(8));
+        row.addView(first, firstParams);
+        row.addView(second, new LinearLayout.LayoutParams(0, -1, 1));
+        return row;
+    }
+
+    private void styleDashboardCard(LinearLayout layout) {
+        layout.setBackground(rounded(card, 16));
+        layout.setPadding(dp(12), dp(5), dp(12), dp(5));
+        layout.setMinimumHeight(dp(48));
+        layout.setGravity(Gravity.CENTER_VERTICAL);
+    }
+
+    private void addSectionHeading(LinearLayout body, int title) {
+        TextView heading = label(getString(title), 11, resColor(R.color.subtitle));
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        body.addView(heading, margins(0, 0, 0, 4));
+    }
+
+    private LinearLayout column() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    private LinearLayout.LayoutParams viewportCard(int bottom) {
+        // Expand cards into the available space without shrinking their content on shorter windows.
+        LinearLayout.LayoutParams params = margins(0, 0, 0, bottom);
+        params.weight = 1;
+        return params;
     }
 
     Button button(String value, int color) { Button b = new Button(this); b.setText(value); b.setTextColor(resColor(R.color.text_primary)); b.setTextSize(14); b.setAllCaps(false); b.setMinHeight(0); b.setMinimumHeight(0); b.setPadding(0, 0, 0, 0); b.setBackgroundResource(color == mint ? R.drawable.btn_mint : R.drawable.btn_surface); b.setElevation(0); b.setStateListAnimator(null); b.setOutlineProvider(null); return b; }
@@ -255,7 +401,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { return false; }
     }
 
-    // Headline (18sp, single line) carries the date; the reason rides below
+    // The headline carries the date; the reason rides below
     // in a smaller detail line so a long failure message is read instead of
     // truncated. A null/empty detail hides the second line entirely.
     void setStatus(String headline, String detail) {
@@ -310,42 +456,45 @@ public class MainActivity extends Activity {
         } else if (compact) restoreStatus.setVisibility(View.GONE);
     }
     void chooseFolder() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), FOLDER); }
-    void chooseFile() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/octet-stream").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), FILE); }
+    void chooseFile() {
+        if (activeOperation != null) return;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/octet-stream")
+                .addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), FILE);
+    }
     void manualExport(String format) { if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) { pendingManualFormat = format; requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 23); return; } launchManualExport(format); }
     void launchManualExport(String format) { boolean csv = format.equals("csv"); int request = csv ? MANUAL_CSV : MANUAL_VCF; String extension = csv ? ".csv" : ".vcf"; String mime = csv ? "text/csv" : "text/x-vcard"; String name = "manual_librecontacts_" + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new Date()) + extension; startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime).putExtra(Intent.EXTRA_TITLE, name).addCategory(Intent.CATEGORY_OPENABLE), request); }
     void backup() {
+        if (activeOperation != null) return;
         if (BackupManager.folder(this).isEmpty()) { pendingBackup = true; chooseFolder(); return; }
         if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) { pendingBackup = true; requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 21); return; }
-        if (backupRunning) return;
-        backupRunning = true;
-        backupButton.setEnabled(false);
-        backupProgress.setVisibility(View.VISIBLE);
-        setStatus(getString(R.string.status_backing_up), null);
+        ContactOperation operation = new ContactOperation(true);
+        activeOperation = operation;
+        renderOperation();
+        Context app = LocaleHelper.wrap(getApplicationContext());
         new Thread(() -> {
-            BackupManager.BackupOutcome result = BackupManager.runBackup(this, true);
-            // A rotation may have destroyed this instance and recreated a fresh
-            // one; deliver the result to whichever activity is currently resumed
-            // so the UI keeps updating (and the button re-enables) correctly.
-            MainActivity live = resumed.get();
-            if (live != null && !live.isFinishing() && !live.isDestroyed()) {
-                live.runOnUiThread(() -> {
-                    live.setStatus(result.message, null);
-                    live.backupButton.setEnabled(true);
-                    live.backupProgress.setVisibility(View.GONE);
-                    backupRunning = false;
-                });
-            } else {
-                runOnUiThread(() -> {
-                    setStatus(result.message, null);
-                    backupButton.setEnabled(true);
-                    backupProgress.setVisibility(View.GONE);
-                    backupRunning = false;
-                });
-            }
-        }).start();
+            BackupManager.BackupOutcome result = BackupManager.runBackup(app, true, false,
+                    (exported, total) -> operation.postCounts(exported, total, 0));
+            UI.post(() -> {
+                MainActivity live = finishOperation(operation);
+                if (live != null) live.setStatus(result.message, null);
+            });
+        }, "contacts-backup").start();
     }
-    @Override protected void onResume() { super.onResume(); resumed = new WeakReference<>(this); AlarmScheduler.scheduleNext(this); load(); maybeExactAlarmNotice(); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = new WeakReference<>(this);
+        AlarmScheduler.scheduleNext(this);
+        load();
+        renderOperation();
+        if (activeOperation == null) maybeExactAlarmNotice();
+    }
     @Override protected void onPause() { super.onPause(); if (resumed.get() == this) resumed = new WeakReference<>(null); }
+
+    @Override protected void onDestroy() {
+        hideRestoreProgress();
+        super.onDestroy();
+    }
     // One notification per missing-episode: posted the first time an open
     // finds the schedule on with exact ungranted, then silent until granted
     // (which clears the flag) so it informs without spamming every launch.
@@ -619,70 +768,54 @@ public class MainActivity extends Activity {
         return button;
     }
 
-    /** Matches Balance's Display menu: one focused dialog with native dropdown spinners. */
     void displayDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(26), dp(4), dp(14), 0);
-
+        LinearLayout box = column();
+        box.setPadding(dp(20), dp(4), dp(20), dp(4));
+        AlertDialog menu = new AlertDialog.Builder(this)
+                .setTitle(R.string.display_menu)
+                .setView(box)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .create();
         String[] themeValues = {ThemeHelper.SYSTEM, ThemeHelper.DARK, ThemeHelper.LIGHT};
         String[] themeLabels = {
                 getString(R.string.theme_system_default),
                 getString(R.string.theme_dark),
                 getString(R.string.theme_light)
         };
-        Spinner themeSpinner = new Spinner(this);
-        ArrayAdapter<String> themeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, themeLabels);
-        themeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        themeSpinner.setAdapter(themeAdapter);
-        String currentTheme = ThemeHelper.currentTheme(this);
-        for (int i = 0; i < themeValues.length; i++) if (themeValues[i].equals(currentTheme)) { themeSpinner.setSelection(i); break; }
-        themeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                String chosen = themeValues[Math.min(position, themeValues.length - 1)];
-                if (!chosen.equals(ThemeHelper.currentTheme(MainActivity.this))) {
-                    ThemeHelper.setTheme(MainActivity.this, chosen);
-                    recreate();
-                }
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
-
+        int currentTheme = Arrays.asList(themeValues).indexOf(ThemeHelper.currentTheme(this));
+        box.addView(displayOption(menu, R.string.display_theme, themeLabels, currentTheme,
+                choice -> ThemeHelper.setTheme(this, themeValues[choice])), margins(0, 0, 0, 8));
         String[] languageTags = LocaleHelper.SUPPORTED;
         String[] languageLabels = new String[languageTags.length];
         for (int i = 0; i < languageTags.length; i++) languageLabels[i] = languageTags[i].isEmpty()
                 ? getString(R.string.language_system_default) : LocaleHelper.displayName(languageTags[i]);
-        Spinner languageSpinner = new Spinner(this);
-        ArrayAdapter<String> languageAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, languageLabels);
-        languageAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        languageSpinner.setAdapter(languageAdapter);
-        String currentLanguage = LocaleHelper.currentTag(this);
-        for (int i = 0; i < languageTags.length; i++) if (languageTags[i].equals(currentLanguage)) { languageSpinner.setSelection(i); break; }
-        languageSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                String chosen = languageTags[Math.min(position, languageTags.length - 1)];
-                if (!chosen.equals(LocaleHelper.currentTag(MainActivity.this))) {
-                    LocaleHelper.setLanguage(MainActivity.this, chosen);
+        int currentLanguage = Arrays.asList(languageTags).indexOf(LocaleHelper.currentTag(this));
+        box.addView(displayOption(menu, R.string.display_language, languageLabels, currentLanguage,
+                choice -> LocaleHelper.setLanguage(this, languageTags[choice])));
+        menu.show();
+    }
+
+    private View displayOption(AlertDialog menu, int title, String[] choices, int current,
+                               java.util.function.IntConsumer apply) {
+        int selected = Math.max(0, current);
+        TextView value = label(choices[selected], 13, resColor(R.color.link));
+        LinearLayout row = settingRow(title, 0);
+        value.setGravity(Gravity.END);
+        row.addView(value, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(chevron(), new LinearLayout.LayoutParams(dp(20), -2));
+        makeCardClickable(row, v -> new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setSingleChoiceItems(choices, selected, (dialog, choice) -> {
+                    dialog.dismiss();
+                    if (choice == selected) return;
+                    apply.accept(choice);
+                    menu.dismiss();
                     recreate();
-                }
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
-
-        box.addView(label(getString(R.string.display_theme), 14, resColor(R.color.text_primary)));
-        box.addView(themeSpinner);
-        LinearLayout.LayoutParams languageLabelParams = new LinearLayout.LayoutParams(-1, -2);
-        languageLabelParams.topMargin = dp(18);
-        TextView languageLabel = label(getString(R.string.display_language), 14, resColor(R.color.text_primary));
-        box.addView(languageLabel, languageLabelParams);
-        box.addView(languageSpinner);
-
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.display_menu))
-                .setView(box)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(getString(R.string.action_cancel), null)
-                .show();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show());
+        return row;
     }
     @SuppressLint("WrongConstant") // data.getFlags() is masked to exactly the two accepted persistable flags below
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -757,15 +890,29 @@ public class MainActivity extends Activity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { String password = first.getText().toString(); if (password.length() < 8 || (repeated != null && !password.equals(repeated.getText().toString()))) { first.setError(repeated == null ? getString(R.string.password_error_length) : getString(R.string.password_error_mismatch)); return; } dialog.dismiss(); action.run(password); })); dialog.show();
     }
     void restoreSelected(Uri uri) {
-        showRestoreProgress(getString(R.string.restore_progress_checking)); new Thread(() -> { try { boolean encrypted = BackupManager.isEncrypted(this, uri); runOnUiThread(() -> { hideRestoreProgress(); if (encrypted) passwordDialog(getString(R.string.password_unlock_title), false, password -> restoreWithPassword(uri, password)); else restoreWithPassword(uri, null); }); } catch (Exception e) { hideRestoreProgress(); notice(this, getString(R.string.notice_restore_failed_title), e.getMessage()); } }).start();
+        if (activeOperation != null) return;
+        showRestoreProgress(getString(R.string.restore_progress_checking));
+        new Thread(() -> {
+            try {
+                boolean encrypted = BackupManager.isEncrypted(this, uri);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    hideRestoreProgress();
+                    if (encrypted) passwordDialog(getString(R.string.password_unlock_title), false,
+                            password -> restoreWithPassword(uri, password));
+                    else restoreWithPassword(uri, null);
+                });
+            } catch (Exception e) {
+                hideRestoreProgress();
+                notice(this, getString(R.string.notice_restore_failed_title), e.getMessage());
+            }
+        }, "contacts-check-restore").start();
     }
     void restoreWithPassword(Uri uri, String password) {
         showRestoreProgress(getString(R.string.restore_progress_preparing));
         new Thread(() -> {
             try {
-                BackupArchiveReader.ArchiveData archiveData = BackupManager.openArchive(this, uri, password, (message, current, total) -> {
-                    runOnUiThread(() -> { if (restoreProgressText != null) restoreProgressText.setText(message); });
-                });
+                BackupArchiveReader.ArchiveData archiveData = BackupManager.openArchive(this, uri, password, null);
                 AndroidContactsSnapshot snapshot = BackupManager.resolveSnapshot(archiveData);
                 BackupAnalysis analysis = BackupAnalyzer.analyze(snapshot);
                 // SIM card enumeration is a ContentProvider query that some
@@ -773,7 +920,11 @@ public class MainActivity extends Activity {
                 // the background thread rather than when the restore dialog is
                 // built on the UI thread.
                 List<Integer> simCards = SimContactsReader.activeAdnSubscriptionIds(getContentResolver());
-                runOnUiThread(() -> { hideRestoreProgress(); showRestoreSelectionDialog(snapshot, analysis, simCards); });
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    hideRestoreProgress();
+                    showRestoreSelectionDialog(snapshot, analysis, simCards);
+                });
             } catch (Exception e) {
                 // GCM's own authentication check is exactly what fails when
                 // the wrong password derives the wrong key — a real crypto
@@ -1090,33 +1241,160 @@ public class MainActivity extends Activity {
     }
 
     void performRestore(AndroidContactsSnapshot snapshot, RestoreOptions options, SimRestoreDestination simDestination, int targetSubId) {
-        showRestoreProgress(getString(R.string.restore_progress_restoring_contacts));
+        if (activeOperation != null) return;
+        ContactOperation operation = new ContactOperation(false);
+        activeOperation = operation;
+        renderOperation();
+        Context app = LocaleHelper.wrap(getApplicationContext());
         new Thread(() -> {
             try {
-                RestoreResult result = BackupManager.restoreWithOptions(this, snapshot, options, simDestination, targetSubId, (message, current, total) -> {
-                    runOnUiThread(() -> { if (restoreProgressText != null) restoreProgressText.setText(message); });
-                });
-                BackupManager.prefs(this).edit().putLong("lastRestore", System.currentTimeMillis())
+                RestoreResult result = BackupManager.restoreWithOptions(app, snapshot, options,
+                        simDestination, targetSubId, new BackupManager.RestoreProgress() {
+                            @Override public void update(String message, int current, int total) {}
+
+                            @Override public void records(int processed, int total, int restored) {
+                                operation.postCounts(processed, total, restored);
+                            }
+
+                            @Override public void phase(ContactsSnapshotRestorer.RestoreProgress.Phase phase) {
+                                if (phase == ContactsSnapshotRestorer.RestoreProgress.Phase.FINALIZING) {
+                                    operation.postFinishing();
+                                }
+                            }
+                        });
+                BackupManager.prefs(app).edit().putLong("lastRestore", System.currentTimeMillis())
                     .putInt("lastRestoreCount", result.contactsCreated).apply();
-                final String title = result.hasErrors() ? getString(R.string.notice_restore_completed_issues_title)
-                        : result.hasWarnings() ? getString(R.string.notice_restore_completed_warnings_title) : getString(R.string.notice_restore_complete_title);
-                final String briefMsg = result.briefSummary(this);
-                runOnUiThread(() -> { hideRestoreProgress(); load(); notice(this, title, briefMsg); });
+                int title = result.hasErrors() ? R.string.notice_restore_completed_issues_title
+                        : result.hasWarnings() ? R.string.notice_restore_completed_warnings_title
+                        : R.string.notice_restore_complete_title;
+                UI.post(() -> {
+                    finishOperation(operation);
+                    notice(app, app.getString(title), result.briefSummary(app));
+                });
             } catch (Exception e) {
-                runOnUiThread(() -> { hideRestoreProgress(); notice(this, getString(R.string.notice_restore_failed_title), e.getMessage()); });
+                UI.post(() -> {
+                    finishOperation(operation);
+                    notice(app, app.getString(R.string.notice_restore_failed_title), e.getMessage());
+                });
             }
-        }).start();
+        }, "contacts-restore").start();
     }
+
+    private static MainActivity finishOperation(ContactOperation operation) {
+        if (activeOperation != operation) return null;
+        activeOperation = null;
+        MainActivity live = resumed.get();
+        if (live != null) {
+            live.load();
+            live.renderOperation();
+        }
+        return live;
+    }
+
+    private void renderOperation() {
+        if (isDestroyed() || isFinishing()) return;
+        ContactOperation operation = activeOperation;
+        backupButton.setEnabled(operation == null);
+        restoreButton.setEnabled(operation == null);
+        if (operation == null) {
+            if (showingOperation) hideRestoreProgress();
+            return;
+        }
+        showingOperation = true;
+        showProgress(operation.backup, operation.message(this));
+        boolean indeterminate = operation.total <= 0 || operation.finishing;
+        recordProgress.setIndeterminate(indeterminate);
+        if (!indeterminate) {
+            recordProgress.setMax(operation.total);
+            recordProgress.setProgress(operation.processed);
+        }
+    }
+
+    private static final class ContactOperation {
+        private final boolean backup;
+        private int processed, restored;
+        private int total = -1;
+        private boolean finishing;
+        private long lastPublished;
+
+        ContactOperation(boolean backup) { this.backup = backup; }
+
+        void postCounts(int processed, int total, int restored) {
+            long now = SystemClock.uptimeMillis();
+            if (processed > 1 && processed != total && now - lastPublished < 100) return;
+            lastPublished = now;
+            UI.post(() -> {
+                if (activeOperation != this) return;
+                this.processed = processed;
+                this.total = total;
+                this.restored = restored;
+                if (backup && processed == total) finishing = true;
+                refresh();
+            });
+        }
+
+        void postFinishing() {
+            UI.post(() -> {
+                if (activeOperation != this) return;
+                finishing = true;
+                refresh();
+            });
+        }
+
+        private void refresh() {
+            MainActivity live = resumed.get();
+            if (live != null) live.renderOperation();
+        }
+
+        String message(Context context) {
+            if (total < 0) return context.getString(backup
+                    ? R.string.status_backing_up : R.string.restore_progress_preparing);
+            String counts = backup ? context.getString(R.string.backup_progress_exported, processed, total)
+                    : context.getString(R.string.restore_progress_counts, processed, total, restored);
+            if (!finishing) return counts;
+            return counts + "\n" + context.getString(backup
+                    ? R.string.backup_progress_saving : R.string.restore_progress_finalizing);
+        }
+    }
+
     void showRestoreProgress(String message) {
-        if (restoreProgress != null && restoreProgress.isShowing()) { restoreProgressText.setText(message); return; }
-        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setGravity(Gravity.CENTER_HORIZONTAL); panel.setPadding(dp(28), dp(26), dp(28), dp(26)); panel.setBackground(rounded(card, 22));
-        ProgressBar spinner = new ProgressBar(this); panel.addView(spinner, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        TextView title = label(getString(R.string.restore_progress_restoring_contacts), 18, resColor(R.color.text_primary)); title.setPadding(0, dp(16), 0, dp(5)); panel.addView(title);
-        restoreProgressText = label(message, 13, muted); restoreProgressText.setGravity(Gravity.CENTER); panel.addView(restoreProgressText);
-        TextView note = label(getString(R.string.restore_progress_note), 11, resColor(R.color.text_tertiary)); note.setPadding(0, dp(14), 0, 0); panel.addView(note);
-        restoreProgress = new Dialog(this); restoreProgress.setContentView(panel); restoreProgress.setCancelable(false); Window window = restoreProgress.getWindow(); if (window != null) { window.setBackgroundDrawableResource(android.R.color.transparent); window.setLayout(dp(300), -2); } restoreProgress.show(); if (restoreProgress.getWindow() != null) restoreProgress.getWindow().setLayout(dp(300), -2);
+        showProgress(false, message);
     }
-    void hideRestoreProgress() { runOnUiThread(() -> { if (restoreProgress != null && restoreProgress.isShowing()) restoreProgress.dismiss(); restoreProgress = null; restoreProgressText = null; }); }
+
+    private void showProgress(boolean backup, String message) {
+        if (isDestroyed() || isFinishing()) return;
+        if (restoreProgress != null && restoreProgress.isShowing()) {
+            restoreProgressText.setText(message);
+            return;
+        }
+        LinearLayout panel = column();
+        panel.setPadding(dp(24), dp(8), dp(24), dp(16));
+        restoreProgressText = label(message, 14, resColor(R.color.text_primary));
+        panel.addView(restoreProgressText, margins(0, 0, 0, 10));
+        recordProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        recordProgress.setIndeterminate(true);
+        panel.addView(recordProgress, new LinearLayout.LayoutParams(-1, dp(8)));
+        if (!backup) {
+            panel.addView(label(getString(R.string.restore_progress_note), 12, resColor(R.color.subtitle)),
+                    margins(0, 12, 0, 0));
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(panel);
+        restoreProgress = new AlertDialog.Builder(this)
+                .setTitle(backup ? R.string.status_backing_up : R.string.restore_progress_restoring_contacts)
+                .setView(scroll).setCancelable(false).show();
+    }
+
+    void hideRestoreProgress() {
+        runOnUiThread(() -> {
+            if (restoreProgress != null) restoreProgress.dismiss();
+            restoreProgress = null;
+            restoreProgressText = null;
+            recordProgress = null;
+            showingOperation = false;
+        });
+    }
     public static void notice(Context context, String title, String body) { new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, title + ": " + body, Toast.LENGTH_LONG).show()); }
     public static void showScheduledNotification(Context context, String result, boolean success, String reason) {
         try {
@@ -1151,21 +1429,4 @@ public class MainActivity extends Activity {
         } catch (Exception error) { Log.e("LibreContactsBackup", "Unable to show exact-alarm notification", error); }
     }
 
-    static final class ContactOrbit extends View {
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        ContactOrbit(Context context) { super(context); paint.setStrokeCap(Paint.Cap.ROUND); setContentDescription(context.getString(R.string.contact_orbit_content_description)); }
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas); float cx = getWidth() * .54f, cy = getHeight() * .50f;
-            int orbitAccent = getContext().getResources().getColor(R.color.accent);
-            int orbitIndigo = getContext().getResources().getColor(R.color.orbit_indigo);
-            int orbitPale = getContext().getResources().getColor(R.color.orbit_pale);
-            int orbitAmber = getContext().getResources().getColor(R.color.orbit_amber);
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2); paint.setColor(Color.argb(90, 143, 240, 208));
-            canvas.drawCircle(cx, cy, getWidth() * .30f, paint); canvas.drawCircle(cx, cy, getWidth() * .46f, paint);
-            paint.setStyle(Paint.Style.FILL); paint.setColor(orbitAccent); canvas.drawCircle(cx, cy, getWidth() * .12f, paint);
-            paint.setColor(orbitIndigo); canvas.drawCircle(cx - getWidth() * .39f, cy - getHeight() * .18f, getWidth() * .07f, paint);
-            paint.setColor(orbitPale); canvas.drawCircle(cx + getWidth() * .35f, cy + getHeight() * .14f, getWidth() * .055f, paint);
-            paint.setColor(orbitAmber); canvas.drawCircle(cx + getWidth() * .04f, cy - getHeight() * .43f, getWidth() * .045f, paint);
-        }
-    }
 }

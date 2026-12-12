@@ -145,10 +145,16 @@
     <string name="backup_failed_prefix">Backup failed: %1$s</string>
     <string name="saved_contacts_message">Saved: %1$s</string>
 
+    <!-- Backup progress dialog -->
+    <string name="backup_progress_exported">Exported %1$d of %2$d contacts</string>
+    <string name="backup_progress_saving">Finishing backup…</string>
+
     <!-- Restore progress dialog -->
     <string name="restore_progress_checking">Checking backup</string>
     <string name="restore_progress_preparing">Preparing restore</string>
     <string name="restore_progress_restoring_contacts">Restoring contacts</string>
+    <string name="restore_progress_counts">Processed %1$d of %2$d contacts\nRestored: %3$d</string>
+    <string name="restore_progress_finalizing">Finishing restore…</string>
     <string name="restore_progress_note">Please keep Libre Contacts Backup open</string>
 
     <!-- Restore selection dialog -->
@@ -202,6 +208,10 @@
 
     <!-- About screen -->
     <string name="about_title">About</string>
+    <string name="about_back">Back</string>
+    <string name="about_whats_new_hint">What’s new</string>
+    <string name="about_whats_new_in_version">What’s new in %1$s</string>
+    <string name="about_whats_new_unavailable">Release notes are unavailable.</string>
     <string name="about_section_heading">ABOUT THIS APP</string>
     <string name="about_section_body">A private, local-first contact backup tool. Your scheduled backups stay on the storage location you choose, and encrypted archives are protected with your password.</string>
     <string name="about_created_by_label">Created by</string>
@@ -214,6 +224,7 @@
     <string name="about_footer">Libre Contacts Backup · Version %1$s</string>
     <string name="about_no_browser">No browser available</string>
     <string name="about_report_issue_label">Report a problem</string>
+    <string name="about_report_issue_summary">Share a report with optional technical diagnostics</string>
     <string name="report_issue_title">Report a problem</string>
     <string name="report_issue_consent_message">Would you like to add technical diagnostics at the end of the report? They contain app and Android details and feature state, but never contact data, phone numbers, email addresses, passwords, backup files, or storage paths. The report text is shared only after you choose an email or sharing app. You can report without diagnostics.</string>
     <string name="report_issue_with_diagnostics">Include diagnostics</string>
