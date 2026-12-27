@@ -30,7 +30,7 @@ abstract class GenerateReleaseNotes extends DefaultTask {
 
 android { namespace = 'com.ashkanrafiee.librecontactsbackup'; compileSdk 36; buildToolsVersion = '36.0.0'
     // Each release increments the previous release's versionCode by one.
-    defaultConfig { applicationId 'com.ashkanrafiee.librecontactsbackup'; minSdk 26; targetSdk 36; versionCode 35; versionName '2.10.0'
+    defaultConfig { applicationId 'com.ashkanrafiee.librecontactsbackup'; minSdk 26; targetSdk 36; versionCode 36; versionName '2.11.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures { buildConfig true }

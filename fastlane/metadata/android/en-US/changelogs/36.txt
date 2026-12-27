@@ -1,0 +1,1 @@
+You can now silence successful scheduled backups while keeping warnings and errors on. Open Notifications next to Encryption to choose which alerts you receive. All are on by default, and the app asks before turning off warnings or errors.
