@@ -18,6 +18,8 @@ Open **Schedule** to set a daily time, a weekly day and time, or a monthly date 
 
 On Android 12 and later, allow **Alarms & reminders** if prompted. If backups are late or missing, allow background activity and turn off battery optimization for Libre Contacts Backup in Android Settings. Make sure Contacts permission is still granted and the backup folder is still accessible. Allow notifications if you want to see scheduled backup results without opening the app.
 
+Open **Notifications** beside **Encryption** to choose which scheduled backup alerts you receive. All three are on by default. Turn off **Successful backups** to silence routine confirmations. **Warnings** cover unavailable SIM contacts and missing alarm access. **Errors** cover failed or skipped backups. Turning off warnings or errors requires confirmation.
+
 Android can still delay or skip a run. Don’t assume a scheduled time means a backup was created: check the last result in the app and the archive in your folder. If a run was missed, use **Back up now** rather than relying on a catch-up run.
 
 ## Decide how long to keep backups

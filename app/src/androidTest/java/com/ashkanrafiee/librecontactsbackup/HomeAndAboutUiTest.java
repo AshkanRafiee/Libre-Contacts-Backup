@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -106,6 +107,47 @@ public class HomeAndAboutUiTest {
                 assertTrue(assertDialogText(activity, activity.getString(R.string.action_cancel))
                         .performClick());
             });
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    public void notification_choices_require_confirmation_only_for_alerts() {
+        String[] keys = {NotificationSettings.SUCCESS, NotificationSettings.WARNING, NotificationSettings.ERROR};
+        android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs = BackupManager.prefs(context);
+        java.util.Map<String, ?> original = prefs.getAll();
+        for (String key : keys) prefs.edit().remove(key).apply();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(a -> a.findViewById(R.id.dashboard_notifications).performClick());
+            for (int i = 0; i < keys.length; i++) {
+                final int index = i;
+                String key = keys[i];
+                scenario.onActivity(a -> {
+                    assertTrue(NotificationSettings.enabled(a, key));
+                    ListView list = (ListView) assertDialogText(a, a.getString(R.string.notifications_success)).getParent();
+                    assertTrue(list.isItemChecked(index));
+                    list.performItemClick(list.getChildAt(index), index, index);
+                });
+                if (i > 0) {
+                    scenario.onActivity(a -> {
+                        assertTrue(NotificationSettings.enabled(a, key));
+                        assertDialogText(a, a.getString(R.string.notifications_keep)).performClick();
+                    });
+                    scenario.onActivity(a -> {
+                        assertTrue(NotificationSettings.enabled(a, key));
+                        ListView list = (ListView) assertDialogText(a, a.getString(R.string.notifications_success)).getParent();
+                        assertTrue(list.isItemChecked(index));
+                        list.performItemClick(list.getChildAt(index), index, index);
+                    });
+                    scenario.onActivity(a -> assertDialogText(a, a.getString(R.string.notifications_disable)).performClick());
+                }
+                assertFalse(NotificationSettings.enabled(context, key));
+            }
+        } finally {
+            for (String key : keys) {
+                if (original.containsKey(key)) NotificationSettings.setEnabled(context, key, (boolean) original.get(key));
+                else prefs.edit().remove(key).apply();
+            }
         }
     }
 

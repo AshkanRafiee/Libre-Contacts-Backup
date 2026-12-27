@@ -230,7 +230,11 @@ public class MainActivity extends Activity {
             body.addView(schedule, viewportCard(7));
             body.addView(retention, viewportCard(7));
         }
-        body.addView(encryptionCard(), viewportCard(12));
+        LinearLayout notifications = settingRow(R.string.notifications_menu, R.string.notification_channel_scheduled_backups);
+        notifications.setId(R.id.dashboard_notifications);
+        notifications.addView(chevron(), new LinearLayout.LayoutParams(dp(16), -2));
+        makeCardClickable(notifications, v -> notificationDialog());
+        body.addView(pairedActions(encryptionCard(), notifications), viewportCard(12));
     }
 
     private void addExportAndRestore(LinearLayout body) {
@@ -268,12 +272,13 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout encryptionCard() {
-        LinearLayout row = settingRow(R.string.setting_encryption_title, R.string.setting_encryption_subtitle);
+        LinearLayout row = settingRow(R.string.setting_encryption_title, 0);
+        row.setPadding(dp(10), dp(5), dp(4), dp(5));
         encryptionSwitch = new Switch(this);
         encryptionSwitch.setContentDescription(getString(R.string.setting_encryption_title));
         encryptionSwitch.setChecked(BackupManager.prefs(this).getBoolean("encrypted", false));
         encryptionSwitch.setOnCheckedChangeListener((button, checked) -> configureEncryption(checked));
-        row.addView(encryptionSwitch, new LinearLayout.LayoutParams(dp(56), dp(48)));
+        row.addView(encryptionSwitch, new LinearLayout.LayoutParams(dp(48), dp(48)));
         return row;
     }
 
@@ -328,6 +333,32 @@ public class MainActivity extends Activity {
         LinearLayout dock = pairedActions(display, about);
         dock.setId(R.id.dashboard_action_dock);
         return dock;
+    }
+
+    private void notificationDialog() {
+        String[] keys = {NotificationSettings.SUCCESS, NotificationSettings.WARNING, NotificationSettings.ERROR};
+        String[] labels = {getString(R.string.notifications_success), getString(R.string.notifications_warning),
+                getString(R.string.notifications_error)};
+        boolean[] checked = new boolean[keys.length];
+        for (int i = 0; i < keys.length; i++) checked[i] = NotificationSettings.enabled(this, keys[i]);
+        new AlertDialog.Builder(this).setTitle(R.string.notifications_title)
+                .setMultiChoiceItems(labels, checked, (dialog, index, enabled) -> {
+                    String key = keys[index];
+                    if (enabled || key.equals(NotificationSettings.SUCCESS)) {
+                        NotificationSettings.setEnabled(this, key, enabled);
+                        return;
+                    }
+                    ListView list = ((AlertDialog) dialog).getListView();
+                    list.setItemChecked(index, true);
+                    new AlertDialog.Builder(this)
+                            .setMessage(key.equals(NotificationSettings.WARNING)
+                                    ? R.string.notifications_warning_confirm : R.string.notifications_error_confirm)
+                            .setNegativeButton(R.string.notifications_keep, null)
+                            .setPositiveButton(R.string.notifications_disable, (confirm, which) -> {
+                                NotificationSettings.setEnabled(this, key, false);
+                                list.setItemChecked(index, false);
+                            }).show();
+                }).setPositiveButton(android.R.string.ok, null).show();
     }
 
     private Button dockButton(int id, int label, int icon, View.OnClickListener click) {
@@ -504,7 +535,7 @@ public class MainActivity extends Activity {
         SharedPreferences p = BackupManager.prefs(this);
         boolean enabled = p.getBoolean("scheduleEnabled", false);
         if (enabled && !AlarmScheduler.canScheduleExact(this)) {
-            if (!p.getBoolean("exactMissingNotified", false)) {
+            if (!p.getBoolean("exactMissingNotified", false) && NotificationSettings.enabled(this, NotificationSettings.WARNING)) {
                 p.edit().putBoolean("exactMissingNotified", true).apply();
                 showExactAlarmNotification(this);
             }
