@@ -1,3 +1,3 @@
 You can now silence successful scheduled backups while keeping warnings and errors on. Open Notifications next to Encryption to choose which alerts you receive. All are on by default, and the app asks before turning off warnings or errors.
 
-Clearer headings and higher contrast make the home screen easier to scan. The Notifications card shows how many alerts are on.
+Android notification settings now list all three categories separately. We refreshed the app icon, improved contrast and gave the Display and About buttons more space.
