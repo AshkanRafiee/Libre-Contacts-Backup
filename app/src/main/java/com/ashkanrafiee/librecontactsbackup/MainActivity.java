@@ -1397,9 +1397,19 @@ public class MainActivity extends Activity {
     }
     public static void notice(Context context, String title, String body) { new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, title + ": " + body, Toast.LENGTH_LONG).show()); }
     public static void showScheduledNotification(Context context, String result, boolean success, String reason) {
+        showScheduledNotification(context, result, success, reason, false);
+    }
+
+    static void showScheduledNotification(Context context, String result, boolean success, String reason, boolean warning) {
         try {
             final String channelId = "scheduled_backups";
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            String key = !success ? NotificationSettings.ERROR
+                    : warning ? NotificationSettings.WARNING : NotificationSettings.SUCCESS;
+            if (!NotificationSettings.enabled(context, key)) {
+                manager.cancel(91);
+                return;
+            }
             if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(channelId, context.getString(R.string.notification_channel_scheduled_backups), NotificationManager.IMPORTANCE_DEFAULT));
             Intent open = new Intent(context, MainActivity.class);
             if (reason != null) open.putExtra("notification_action", reason);
@@ -1421,6 +1431,10 @@ public class MainActivity extends Activity {
         try {
             final String channelId = "scheduled_backups";
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (!NotificationSettings.enabled(context, NotificationSettings.WARNING)) {
+                manager.cancel(92);
+                return;
+            }
             if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(channelId, context.getString(R.string.notification_channel_scheduled_backups), NotificationManager.IMPORTANCE_DEFAULT));
             PendingIntent pending = PendingIntent.getActivity(context, 92, AlarmScheduler.exactRequestIntent(context), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, channelId) : new Notification.Builder(context);

@@ -117,9 +117,14 @@ public final class BackupManager {
     /** Whether a backup succeeded, alongside its display message — kept separate so callers never have to infer success from message text. */
     public static final class BackupOutcome {
         public final boolean success;
+        public final boolean warning;
         public final String message;
         public BackupOutcome(boolean success, String message) {
+            this(success, message, false);
+        }
+        BackupOutcome(boolean success, String message, boolean warning) {
             this.success = success;
+            this.warning = warning;
             this.message = message;
         }
     }
@@ -237,7 +242,7 @@ public final class BackupManager {
             if (simUnavailable) message += " · " + c.getString(R.string.sim_backup_unavailable);
             if (notify) MainActivity.notice(c, c.getString(R.string.notice_backup_complete_title), message);
             recordLastRun(c, true, message);
-            return new BackupOutcome(true, message);
+            return new BackupOutcome(true, message, simUnavailable);
         } catch (Exception e) {
             String message = c.getString(R.string.backup_failed_prefix, e.getMessage());
             recordLastRun(c, false, message);
@@ -305,7 +310,7 @@ public final class BackupManager {
         }
 
         BackupOutcome outcome = runBackup(c, false, true);
-        MainActivity.showScheduledNotification(c, outcome.message, outcome.success);
+        MainActivity.showScheduledNotification(c, outcome.message, outcome.success, null, outcome.warning);
     }
 
     /** Records that an alarm delivery reached the app, before any slow work runs.
