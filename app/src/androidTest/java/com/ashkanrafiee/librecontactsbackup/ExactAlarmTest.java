@@ -68,6 +68,14 @@ public class ExactAlarmTest {
         assertTrue(resolvable || !resolvable);
     }
 
+    @Test public void simWarningIsDistinctFromRoutineSuccessAndFailure() {
+        assertEquals(NotificationSettings.SUCCESS, new BackupManager.BackupOutcome(true, "saved").notificationCategory);
+        BackupManager.BackupOutcome partial = new BackupManager.BackupOutcome(true, "saved", true);
+        assertTrue(partial.success);
+        assertEquals(NotificationSettings.WARNING, partial.notificationCategory);
+        assertEquals(NotificationSettings.ERROR, new BackupManager.BackupOutcome(false, "failed").notificationCategory);
+    }
+
     @Test public void exactNotificationNeverThrows() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         MainActivity.showExactAlarmNotification(context);

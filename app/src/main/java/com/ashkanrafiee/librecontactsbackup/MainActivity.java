@@ -223,18 +223,20 @@ public class MainActivity extends Activity {
                 scheduleValue, v -> scheduleDialog());
         View retention = timingCard(R.string.setting_retention_title, R.string.setting_retention_subtitle,
                 keepValue, v -> retentionDialog());
-        android.content.res.Configuration config = getResources().getConfiguration();
-        if (config.screenWidthDp >= 360 && config.fontScale <= 1.15f) {
-            body.addView(pairedActions(schedule, retention), viewportCard(7));
-        } else {
-            body.addView(schedule, viewportCard(7));
-            body.addView(retention, viewportCard(7));
-        }
         LinearLayout notifications = settingRow(R.string.notifications_menu, R.string.notification_channel_scheduled_backups);
         notifications.setId(R.id.dashboard_notifications);
         notifications.addView(chevron(), new LinearLayout.LayoutParams(dp(16), -2));
         makeCardClickable(notifications, v -> notificationDialog());
-        body.addView(pairedActions(encryptionCard(), notifications), viewportCard(12));
+        android.content.res.Configuration config = getResources().getConfiguration();
+        if (config.screenWidthDp >= 360 && config.fontScale <= 1.15f) {
+            body.addView(pairedActions(schedule, retention), viewportCard(7));
+            body.addView(pairedActions(encryptionCard(), notifications), viewportCard(12));
+        } else {
+            body.addView(schedule, viewportCard(7));
+            body.addView(retention, viewportCard(7));
+            body.addView(encryptionCard(), viewportCard(7));
+            body.addView(notifications, viewportCard(12));
+        }
     }
 
     private void addExportAndRestore(LinearLayout body) {
@@ -273,7 +275,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout encryptionCard() {
         LinearLayout row = settingRow(R.string.setting_encryption_title, 0);
-        row.setPadding(dp(10), dp(5), dp(4), dp(5));
+        row.setPaddingRelative(dp(10), dp(5), dp(4), dp(5));
         encryptionSwitch = new Switch(this);
         encryptionSwitch.setContentDescription(getString(R.string.setting_encryption_title));
         encryptionSwitch.setChecked(BackupManager.prefs(this).getBoolean("encrypted", false));
@@ -1427,32 +1429,24 @@ public class MainActivity extends Activity {
         });
     }
     public static void notice(Context context, String title, String body) { new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, title + ": " + body, Toast.LENGTH_LONG).show()); }
-    public static void showScheduledNotification(Context context, String result, boolean success, String reason) {
-        showScheduledNotification(context, result, success, reason, false);
-    }
-
-    static void showScheduledNotification(Context context, String result, boolean success, String reason, boolean warning) {
+    static void showScheduledNotification(Context context, String result, String category, String reason) {
+        if (!NotificationSettings.enabled(context, category)) return;
         try {
             final String channelId = "scheduled_backups";
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            String key = !success ? NotificationSettings.ERROR
-                    : warning ? NotificationSettings.WARNING : NotificationSettings.SUCCESS;
-            if (!NotificationSettings.enabled(context, key)) {
-                manager.cancel(91);
-                return;
-            }
             if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(channelId, context.getString(R.string.notification_channel_scheduled_backups), NotificationManager.IMPORTANCE_DEFAULT));
             Intent open = new Intent(context, MainActivity.class);
             if (reason != null) open.putExtra("notification_action", reason);
             PendingIntent pending = PendingIntent.getActivity(context, 91, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            String title = success ? context.getString(R.string.notification_backup_complete_title) : context.getString(R.string.notification_backup_needs_attention_title);
-            String message = success ? result : (result == null ? context.getString(R.string.notification_backup_not_completed) : result);
+            String title = context.getString(NotificationSettings.SUCCESS.equals(category)
+                    ? R.string.notification_backup_complete_title : R.string.notification_backup_needs_attention_title);
+            String message = result == null ? context.getString(R.string.notification_backup_not_completed) : result;
             Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, channelId) : new Notification.Builder(context);
             builder.setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle(title).setContentText(message).setAutoCancel(true).setContentIntent(pending).setCategory(Notification.CATEGORY_STATUS);
+            if (NotificationSettings.WARNING.equals(category)) builder.setStyle(new Notification.BigTextStyle().bigText(message));
             manager.notify(91, builder.build());
         } catch (Exception error) { Log.e("LibreContactsBackup", "Unable to show scheduled backup notification", error); }
     }
-    public static void showScheduledNotification(Context context, String result, boolean success) { showScheduledNotification(context, result, success, null); }
     /**
      * Tells the user exact alarms are missing and must be granted for on-time
      * backups. Tapping it opens the system Alarms & reminders screen for this
