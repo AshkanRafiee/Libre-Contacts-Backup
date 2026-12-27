@@ -147,10 +147,12 @@ public class HomeAndAboutUiTest {
                 assertFalse(key, NotificationSettings.enabled(context, key));
             }
         } finally {
+            android.content.SharedPreferences.Editor restore = prefs.edit();
             for (String key : keys) {
-                if (original.containsKey(key)) NotificationSettings.setEnabled(context, key, (boolean) original.get(key));
-                else prefs.edit().remove(key).apply();
+                if (original.containsKey(key)) restore.putBoolean(key, (boolean) original.get(key));
+                else restore.remove(key);
             }
+            assertTrue(restore.commit());
         }
     }
 
