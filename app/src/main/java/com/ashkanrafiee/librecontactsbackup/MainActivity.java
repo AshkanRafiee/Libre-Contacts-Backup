@@ -277,7 +277,8 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout folderCard() {
-        LinearLayout row = settingRow(R.string.setting_folder_title, label(getString(R.string.setting_folder_subtitle), 12, muted));
+        LinearLayout row = settingRow(R.string.setting_folder_title,
+                compact ? null : label(getString(R.string.setting_folder_subtitle), 12, muted));
         folderValue.setGravity(Gravity.END);
         folderValue.setMaxLines(2);
         folderValue.setEllipsize(TextUtils.TruncateAt.END);
@@ -322,7 +323,7 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, -2, 1));
         heading.addView(chevron(), new LinearLayout.LayoutParams(dp(16), -2));
         tile.addView(heading);
-        tile.addView(label(getString(subtitle), 12, muted));
+        if (!compact) tile.addView(label(getString(subtitle), 12, muted));
         value.setGravity(Gravity.START);
         tile.addView(value, margins(0, 4, 0, 0));
         makeCardClickable(tile, click);
