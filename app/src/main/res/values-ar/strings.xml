@@ -227,7 +227,7 @@
     <string name="report_issue_no_app">لا يوجد تطبيق بريد أو مشاركة متاح.</string>
     <string name="sim_backup_unavailable">تعذّر قراءة جهات اتصال SIM؛ تحتوي هذه النسخة الاحتياطية على جهات اتصال الجهاز فقط</string>
 
-    <string name="notification_channel_scheduled_backups">النسخ الاحتياطية المجدولة</string>
+    <string name="notification_backup_failed_title">فشل النسخ الاحتياطي أو تم تخطيه</string>
     <string name="notification_backup_complete_title">اكتملت نسخة Libre Contacts Backup الاحتياطية</string>
     <string name="notification_backup_needs_attention_title">يحتاج Libre Contacts Backup إلى انتباهك</string>
     <string name="notification_backup_not_completed">تعذّر إكمال النسخة الاحتياطية المجدولة.</string>

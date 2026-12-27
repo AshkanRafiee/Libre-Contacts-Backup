@@ -227,7 +227,7 @@
     <string name="report_issue_no_app">No hay ninguna aplicación de correo o uso compartido disponible.</string>
     <string name="sim_backup_unavailable">No se pudieron leer los contactos de la SIM; esta copia solo contiene los contactos del dispositivo</string>
 
-    <string name="notification_channel_scheduled_backups">Copias de seguridad programadas</string>
+    <string name="notification_backup_failed_title">La copia de seguridad falló o se omitió</string>
     <string name="notification_backup_complete_title">Copia de seguridad de Libre Contacts Backup completada</string>
     <string name="notification_backup_needs_attention_title">Libre Contacts Backup necesita tu atención</string>
     <string name="notification_backup_not_completed">No se pudo completar la copia de seguridad programada.</string>

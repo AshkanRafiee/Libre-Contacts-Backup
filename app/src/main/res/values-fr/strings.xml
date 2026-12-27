@@ -227,7 +227,7 @@
     <string name="report_issue_no_app">Aucune application d’e-mail ou de partage n’est disponible.</string>
     <string name="sim_backup_unavailable">Les contacts SIM n’ont pas pu être lus ; cette sauvegarde contient uniquement les contacts de l’appareil</string>
 
-    <string name="notification_channel_scheduled_backups">Sauvegardes planifiées</string>
+    <string name="notification_backup_failed_title">Sauvegarde échouée ou ignorée</string>
     <string name="notification_backup_complete_title">Sauvegarde Libre Contacts Backup terminée</string>
     <string name="notification_backup_needs_attention_title">Libre Contacts Backup nécessite votre attention</string>
     <string name="notification_backup_not_completed">La sauvegarde planifiée n\'a pas pu être effectuée.</string>

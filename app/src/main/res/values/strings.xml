@@ -236,7 +236,7 @@
     <string name="sim_backup_unavailable">SIM contacts could not be read; this backup contains device contacts only</string>
 
     <!-- Scheduled backup notifications -->
-    <string name="notification_channel_scheduled_backups">Scheduled backups</string>
+    <string name="notification_backup_failed_title">Backup failed or skipped</string>
     <string name="notification_backup_complete_title">Libre Contacts Backup complete</string>
     <string name="notification_backup_needs_attention_title">Libre Contacts Backup needs attention</string>
     <string name="notification_backup_not_completed">The scheduled backup could not be completed.</string>

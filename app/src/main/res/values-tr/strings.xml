@@ -227,7 +227,7 @@
     <string name="report_issue_no_app">Kullanılabilir e-posta veya paylaşım uygulaması yok.</string>
     <string name="sim_backup_unavailable">SIM kişileri okunamadı; bu yedekleme yalnızca cihaz kişilerini içeriyor</string>
 
-    <string name="notification_channel_scheduled_backups">Zamanlanmış yedeklemeler</string>
+    <string name="notification_backup_failed_title">Yedekleme başarısız oldu veya atlandı</string>
     <string name="notification_backup_complete_title">Libre Contacts Backup tamamlandı</string>
     <string name="notification_backup_needs_attention_title">Libre Contacts Backup dikkat gerektiriyor</string>
     <string name="notification_backup_not_completed">Zamanlanmış yedekleme tamamlanamadı.</string>
