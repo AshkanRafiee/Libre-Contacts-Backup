@@ -71,12 +71,10 @@ public class HomeAndAboutUiTest {
                         display.getHeight() >= minTouchSize && display.getWidth() >= minTouchSize
                                 && about.getWidth() >= minTouchSize);
                 if (activity.getResources().getConfiguration().fontScale == 1f) {
-                    for (int id : new int[]{R.id.dashboard_backup, R.id.dashboard_restore,
-                            R.id.dashboard_csv, R.id.dashboard_vcf}) {
-                        View action = activity.findViewById(id);
-                        assertNotNull(action);
+                    int actionHeight = activity.findViewById(R.id.dashboard_backup).getHeight();
+                    for (int id : new int[]{R.id.dashboard_restore, R.id.dashboard_csv, R.id.dashboard_vcf}) {
                         assertEquals(activity.getResources().getResourceEntryName(id),
-                                display.getHeight(), action.getHeight());
+                                actionHeight, activity.findViewById(id).getHeight());
                     }
                 }
 
@@ -282,6 +280,10 @@ public class HomeAndAboutUiTest {
         assertTrue(button.getGlobalVisibleRect(visibleBounds));
         assertEquals(button.getWidth(), visibleBounds.width());
         assertEquals(button.getHeight(), visibleBounds.height());
+        int inset = Math.round(8 * activity.getResources().getDisplayMetrics().density);
+        assertTrue(button.getPaddingTop() >= inset && button.getPaddingBottom() >= inset);
+        assertTrue("icon and label must fit without clipping", button.getHeight() >=
+                button.getCompoundPaddingTop() + button.getLayout().getHeight() + button.getCompoundPaddingBottom());
         assertTrue(button.isImportantForAccessibility());
         AccessibilityNodeInfo node = button.createAccessibilityNodeInfo();
         assertTrue(node.isEnabled());

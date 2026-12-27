@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
         body.addView(backupCard(), viewportCard(12));
         addBackupSettings(body);
         addExportAndRestore(body);
-        root.addView(actionDock(), margins(0, 8, 0, 0));
+        root.addView(actionDock(), margins(0, 12, 0, 4));
         load();
     }
 
@@ -410,9 +410,9 @@ public class MainActivity extends Activity {
 
     private Button dockButton(int id, int label, int icon, View.OnClickListener click) {
         Button action = dashboardButton(id, label, resColor(R.color.button_surface), click);
-        action.setPadding(dp(8), dp(3), dp(8), dp(3));
+        action.setPadding(dp(8), dp(8), dp(8), dp(8));
         action.setCompoundDrawablesRelativeWithIntrinsicBounds(0, icon, 0, 0);
-        action.setCompoundDrawablePadding(dp(2));
+        action.setCompoundDrawablePadding(dp(3));
         action.setCompoundDrawableTintList(ColorStateList.valueOf(resColor(R.color.link)));
         action.setBackground(new RippleDrawable(dashboardRipple(),
                 rounded(resColor(R.color.button_surface), 14), null));
