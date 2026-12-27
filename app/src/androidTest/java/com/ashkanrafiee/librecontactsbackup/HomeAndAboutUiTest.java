@@ -113,6 +113,8 @@ public class HomeAndAboutUiTest {
     @Test @SdkSuppress(minSdkVersion = 29)
     public void notification_choices_require_confirmation_only_for_alerts() {
         String[] keys = {NotificationSettings.SUCCESS, NotificationSettings.WARNING, NotificationSettings.ERROR};
+        int[] titles = {R.string.notifications_success, R.string.notifications_warning, R.string.notifications_error};
+        int[] details = {R.string.notifications_success_detail, R.string.notifications_warning_detail, R.string.notifications_error_detail};
         android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs = BackupManager.prefs(context);
         java.util.Map<String, ?> original = prefs.getAll();
@@ -121,8 +123,7 @@ public class HomeAndAboutUiTest {
             scenario.onActivity(a -> a.findViewById(R.id.dashboard_notifications).performClick());
             for (int i = 0; i < keys.length; i++) {
                 String key = keys[i];
-                int title = new int[]{R.string.notifications_success, R.string.notifications_warning, R.string.notifications_error}[i];
-                int detail = new int[]{R.string.notifications_success_detail, R.string.notifications_warning_detail, R.string.notifications_error_detail}[i];
+                int title = titles[i], detail = details[i];
                 scenario.onActivity(a -> {
                     assertTrue(NotificationSettings.enabled(a, key));
                     Switch toggle = (Switch) assertDialogText(a, a.getString(title) + "\n" + a.getString(detail));
@@ -141,8 +142,9 @@ public class HomeAndAboutUiTest {
                         toggle.performClick();
                     });
                     scenario.onActivity(a -> assertDialogText(a, a.getString(R.string.notifications_disable)).performClick());
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 }
-                assertFalse(NotificationSettings.enabled(context, key));
+                assertFalse(key, NotificationSettings.enabled(context, key));
             }
         } finally {
             for (String key : keys) {
