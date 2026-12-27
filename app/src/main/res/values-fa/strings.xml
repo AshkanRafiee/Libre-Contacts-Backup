@@ -29,7 +29,7 @@
     <string name="setting_retention_title">نگه‌داری پشتیبان‌ها</string>
     <string name="setting_retention_subtitle">مدت زمان نگه‌داری مجموعه‌های پشتیبان</string>
     <string name="setting_encryption_title">رمزگذاری</string>
-    <string name="setting_encryption_subtitle">محافظت از فایل‌های خروجی با AES</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">پیش‌فرض سیستم</string>
     <string name="footer_language">زبان</string>
     <string name="display_menu">نمایش</string>
@@ -274,6 +274,10 @@
     <string name="notifications_success">پشتیبان‌گیری‌های موفق</string>
     <string name="notifications_warning">هشدارها</string>
     <string name="notifications_error">خطاها</string>
+    <string name="notifications_success_detail">پشتیبان‌گیری زمان‌بندی‌شده به پایان رسید.</string>
+    <string name="notifications_warning_detail">مخاطبان سیم‌کارت در دسترس نبودند یا مجوز تنظیم زنگ هشدار داده نشده است.</string>
+    <string name="notifications_error_detail">پشتیبان‌گیری ناموفق بود یا از آن صرف‌نظر شد.</string>
+    <string name="notifications_enabled_count">%1$d از %2$d مورد روشن است</string>
     <string name="notifications_warning_confirm">هشدارها خاموش شوند؟ ممکن است از جا افتادن مخاطبان سیم‌کارت یا بروز مشکل در زمان‌بندی باخبر نشوید.</string>
     <string name="notifications_error_confirm">هشدارهای خطا خاموش شوند؟ اگر پشتیبان‌گیری زمان‌بندی‌شده با خطا روبه‌رو شود یا از آن صرف‌نظر شود، ممکن است باخبر نشوید.</string>
     <string name="notifications_disable">خاموش کردن</string>

@@ -29,7 +29,7 @@
     <string name="setting_retention_title">Conservation des sauvegardes</string>
     <string name="setting_retention_subtitle">Combien de temps les jeux de sauvegarde sont conservés</string>
     <string name="setting_encryption_title">Chiffrement</string>
-    <string name="setting_encryption_subtitle">Protéger les fichiers exportés avec AES</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">Langue du système</string>
     <string name="footer_language">Langue</string>
     <string name="display_menu">Affichage</string>
@@ -274,6 +274,10 @@
     <string name="notifications_success">Sauvegardes réussies</string>
     <string name="notifications_warning">Avertissements</string>
     <string name="notifications_error">Erreurs</string>
+    <string name="notifications_success_detail">Une sauvegarde planifiée est terminée.</string>
+    <string name="notifications_warning_detail">Les contacts de la carte SIM étaient indisponibles ou l’accès aux alarmes est désactivé.</string>
+    <string name="notifications_error_detail">Une sauvegarde a échoué ou a été ignorée.</string>
+    <string name="notifications_enabled_count">Activées : %1$d sur %2$d</string>
     <string name="notifications_warning_confirm">Désactiver les avertissements ? Vous risquez de ne pas savoir si des contacts de la carte SIM manquent ou si un problème de planification survient.</string>
     <string name="notifications_error_confirm">Désactiver les alertes d’erreur ? Vous risquez de ne pas savoir si une sauvegarde planifiée échoue ou est ignorée.</string>
     <string name="notifications_disable">Désactiver</string>

@@ -29,7 +29,7 @@
     <string name="setting_retention_title">Yedek saklama</string>
     <string name="setting_retention_subtitle">Yedekleme setlerinin ne kadar süreyle saklanacağı</string>
     <string name="setting_encryption_title">Şifreleme</string>
-    <string name="setting_encryption_subtitle">Dışa aktarılan dosyaları AES ile koru</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">Sistem varsayılanı</string>
     <string name="footer_language">Dil</string>
     <string name="display_menu">Görünüm</string>
@@ -274,6 +274,10 @@
     <string name="notifications_success">Başarılı yedeklemeler</string>
     <string name="notifications_warning">Uyarılar</string>
     <string name="notifications_error">Hatalar</string>
+    <string name="notifications_success_detail">Zamanlanmış bir yedekleme tamamlandı.</string>
+    <string name="notifications_warning_detail">SIM kişilerine erişilemedi veya alarm kurma izni yok.</string>
+    <string name="notifications_error_detail">Bir yedekleme başarısız oldu veya atlandı.</string>
+    <string name="notifications_enabled_count">%1$d/%2$d açık</string>
     <string name="notifications_warning_confirm">Uyarılar kapatılsın mı? Eksik SIM kişileri veya zamanlama sorunlarıyla ilgili bildirimleri kaçırabilirsin.</string>
     <string name="notifications_error_confirm">Hata bildirimleri kapatılsın mı? Zamanlanmış bir yedekleme başarısız olduğunda veya atlandığında haberin olmayabilir.</string>
     <string name="notifications_disable">Kapat</string>

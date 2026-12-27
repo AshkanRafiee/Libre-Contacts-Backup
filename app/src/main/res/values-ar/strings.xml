@@ -29,7 +29,7 @@
     <string name="setting_retention_title">الاحتفاظ بالنسخ الاحتياطية</string>
     <string name="setting_retention_subtitle">مدة الاحتفاظ بمجموعات النسخ الاحتياطية</string>
     <string name="setting_encryption_title">التشفير</string>
-    <string name="setting_encryption_subtitle">حماية الملفات المُصدَّرة باستخدام AES</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">لغة النظام</string>
     <string name="footer_language">اللغة</string>
     <string name="display_menu">العرض</string>
@@ -306,6 +306,10 @@
     <string name="notifications_success">النسخ الاحتياطية الناجحة</string>
     <string name="notifications_warning">التحذيرات</string>
     <string name="notifications_error">الأخطاء</string>
+    <string name="notifications_success_detail">اكتمل النسخ الاحتياطي المجدول.</string>
+    <string name="notifications_warning_detail">لم تتوفر جهات اتصال شريحة SIM أو لم يُمنح إذن ضبط المنبّهات.</string>
+    <string name="notifications_error_detail">فشل النسخ الاحتياطي أو تم تخطيه.</string>
+    <string name="notifications_enabled_count">المفعّل: %1$d من %2$d</string>
     <string name="notifications_warning_confirm">هل تريد إيقاف التحذيرات؟ قد تفوتك إشعارات بشأن جهات اتصال مفقودة من شريحة SIM أو مشاكل في الجدولة.</string>
     <string name="notifications_error_confirm">هل تريد إيقاف تنبيهات الأخطاء؟ قد لا تعرف إذا فشل النسخ الاحتياطي المجدول أو تم تخطيه.</string>
     <string name="notifications_disable">إيقاف</string>

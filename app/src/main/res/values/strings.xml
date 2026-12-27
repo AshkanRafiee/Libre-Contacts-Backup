@@ -31,7 +31,7 @@
     <string name="setting_retention_title">Backup retention</string>
     <string name="setting_retention_subtitle">How long backup sets are kept</string>
     <string name="setting_encryption_title">Encryption</string>
-    <string name="setting_encryption_subtitle">Protect exported files with AES</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">System default</string>
     <string name="footer_language">Language</string>
     <string name="display_menu">Display</string>
@@ -295,6 +295,10 @@
     <string name="notifications_success">Successful backups</string>
     <string name="notifications_warning">Warnings</string>
     <string name="notifications_error">Errors</string>
+    <string name="notifications_success_detail">A scheduled backup finished.</string>
+    <string name="notifications_warning_detail">SIM contacts were unavailable or alarm access is missing.</string>
+    <string name="notifications_error_detail">A backup failed or was skipped.</string>
+    <string name="notifications_enabled_count">%1$d of %2$d on</string>
     <string name="notifications_warning_confirm">Turn off warnings? You may miss notices about missing SIM contacts or scheduling problems.</string>
     <string name="notifications_error_confirm">Turn off error alerts? You may not know when a scheduled backup fails or is skipped.</string>
     <string name="notifications_disable">Turn off</string>

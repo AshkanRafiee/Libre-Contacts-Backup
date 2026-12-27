@@ -29,7 +29,7 @@
     <string name="setting_retention_title">备份保留</string>
     <string name="setting_retention_subtitle">备份集的保留时长</string>
     <string name="setting_encryption_title">加密</string>
-    <string name="setting_encryption_subtitle">使用 AES 保护导出的文件</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">跟随系统</string>
     <string name="footer_language">语言</string>
     <string name="display_menu">显示</string>
@@ -266,6 +266,10 @@
     <string name="notifications_success">备份成功</string>
     <string name="notifications_warning">警告</string>
     <string name="notifications_error">错误</string>
+    <string name="notifications_success_detail">计划备份已完成。</string>
+    <string name="notifications_warning_detail">无法读取 SIM 卡联系人，或缺少闹钟权限。</string>
+    <string name="notifications_error_detail">备份失败或已跳过。</string>
+    <string name="notifications_enabled_count">已开启 %1$d 项，共 %2$d 项</string>
     <string name="notifications_warning_confirm">关闭警告？你可能会错过有关 SIM 卡联系人缺失或备份计划出现问题的通知。</string>
     <string name="notifications_error_confirm">关闭错误提醒？计划备份失败或被跳过时，你可能无法及时得知。</string>
     <string name="notifications_disable">关闭</string>

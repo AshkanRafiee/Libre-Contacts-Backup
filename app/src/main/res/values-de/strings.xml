@@ -29,7 +29,7 @@
     <string name="setting_retention_title">Backup-Aufbewahrung</string>
     <string name="setting_retention_subtitle">Wie lange Sicherungssätze aufbewahrt werden</string>
     <string name="setting_encryption_title">Verschlüsselung</string>
-    <string name="setting_encryption_subtitle">Exportierte Dateien mit AES schützen</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">Systemsprache</string>
     <string name="footer_language">Sprache</string>
     <string name="display_menu">Anzeige</string>
@@ -274,6 +274,10 @@
     <string name="notifications_success">Erfolgreiche Sicherungen</string>
     <string name="notifications_warning">Warnungen</string>
     <string name="notifications_error">Fehler</string>
+    <string name="notifications_success_detail">Eine geplante Sicherung wurde abgeschlossen.</string>
+    <string name="notifications_warning_detail">SIM-Kontakte waren nicht verfügbar oder die Berechtigung für Alarme fehlt.</string>
+    <string name="notifications_error_detail">Eine Sicherung ist fehlgeschlagen oder wurde übersprungen.</string>
+    <string name="notifications_enabled_count">%1$d von %2$d aktiv</string>
     <string name="notifications_warning_confirm">Warnungen deaktivieren? Du könntest Hinweise auf fehlende SIM-Kontakte oder Probleme mit dem Zeitplan verpassen.</string>
     <string name="notifications_error_confirm">Fehlermeldungen deaktivieren? Du bemerkst dann möglicherweise nicht, wenn eine geplante Sicherung fehlschlägt oder übersprungen wird.</string>
     <string name="notifications_disable">Deaktivieren</string>

@@ -29,7 +29,7 @@
     <string name="setting_retention_title">Retención de copias de seguridad</string>
     <string name="setting_retention_subtitle">Durante cuánto tiempo se conservan los conjuntos de copias</string>
     <string name="setting_encryption_title">Cifrado</string>
-    <string name="setting_encryption_subtitle">Proteger los archivos exportados con AES</string>
+    <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">Idioma del sistema</string>
     <string name="footer_language">Idioma</string>
     <string name="display_menu">Pantalla</string>
@@ -274,6 +274,10 @@
     <string name="notifications_success">Copias de seguridad completadas correctamente</string>
     <string name="notifications_warning">Advertencias</string>
     <string name="notifications_error">Errores</string>
+    <string name="notifications_success_detail">Se completó una copia de seguridad programada.</string>
+    <string name="notifications_warning_detail">Los contactos de la SIM no estaban disponibles o falta el permiso para programar alarmas.</string>
+    <string name="notifications_error_detail">Una copia de seguridad falló o se omitió.</string>
+    <string name="notifications_enabled_count">Activas: %1$d de %2$d</string>
     <string name="notifications_warning_confirm">¿Desactivar las advertencias? Podrías perderte avisos sobre contactos de la SIM que falten o problemas de programación.</string>
     <string name="notifications_error_confirm">¿Desactivar las alertas de error? Es posible que no te enteres si falla o se omite una copia de seguridad programada.</string>
     <string name="notifications_disable">Desactivar</string>
