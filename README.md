@@ -30,6 +30,7 @@ Libre Contacts Backup has **no Android internet permission** and no cloud servic
 | Feature | What you control |
 | --- | --- |
 | **Schedule** | Pick a time for automatic daily, weekly, or monthly backups. You can still back up manually whenever you want. |
+| **Notifications** | Scheduled backup notifications for success, warnings, and errors are on by default. Manage each in the app. Turning off warnings or errors requires confirmation. |
 | **Automatic retention** | Keep the newest sets, keep everything, or save the newest available backup for each day, week, and month within windows you choose (for example, the last 7 days, 4 weeks, and 3 months). The app trims older sets after a successful backup and leaves manual exports alone. |
 | **Selective restore** | Keep more than a standard vCard, including photos, groups, and account information where supported. Choose what to restore without changing the original archive. SIM support depends on your device. |
 
