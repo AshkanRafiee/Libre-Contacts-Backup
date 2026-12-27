@@ -15,7 +15,7 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
-import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -120,13 +120,14 @@ public class HomeAndAboutUiTest {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(a -> a.findViewById(R.id.dashboard_notifications).performClick());
             for (int i = 0; i < keys.length; i++) {
-                final int index = i;
                 String key = keys[i];
+                int title = new int[]{R.string.notifications_success, R.string.notifications_warning, R.string.notifications_error}[i];
+                int detail = new int[]{R.string.notifications_success_detail, R.string.notifications_warning_detail, R.string.notifications_error_detail}[i];
                 scenario.onActivity(a -> {
                     assertTrue(NotificationSettings.enabled(a, key));
-                    ListView list = (ListView) assertDialogText(a, a.getString(R.string.notifications_success)).getParent();
-                    assertTrue(list.isItemChecked(index));
-                    list.performItemClick(list.getChildAt(index), index, index);
+                    Switch toggle = (Switch) assertDialogText(a, a.getString(title) + "\n" + a.getString(detail));
+                    assertTrue(toggle.isChecked());
+                    toggle.performClick();
                 });
                 if (i > 0) {
                     scenario.onActivity(a -> {
@@ -135,9 +136,9 @@ public class HomeAndAboutUiTest {
                     });
                     scenario.onActivity(a -> {
                         assertTrue(NotificationSettings.enabled(a, key));
-                        ListView list = (ListView) assertDialogText(a, a.getString(R.string.notifications_success)).getParent();
-                        assertTrue(list.isItemChecked(index));
-                        list.performItemClick(list.getChildAt(index), index, index);
+                        Switch toggle = (Switch) assertDialogText(a, a.getString(title) + "\n" + a.getString(detail));
+                        assertTrue(toggle.isChecked());
+                        toggle.performClick();
                     });
                     scenario.onActivity(a -> assertDialogText(a, a.getString(R.string.notifications_disable)).performClick());
                 }

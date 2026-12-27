@@ -7,11 +7,16 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.*;
@@ -40,7 +45,7 @@ public class MainActivity extends Activity {
     private static final int ACTION_HEIGHT_DP = 52;
     private static final Handler UI = new Handler(Looper.getMainLooper());
     int mint, background, card, muted;
-    TextView status, statusDetail, exactBanner, folderValue, scheduleValue, keepValue, restoreStatus;
+    TextView status, statusDetail, exactBanner, folderValue, scheduleValue, keepValue, restoreStatus, notificationValue;
     Switch encryptionSwitch; Dialog restoreProgress; TextView restoreProgressText; String pendingManualFormat; boolean pendingBackup; int pendingScheduleMode; String pendingNotificationActions; boolean compact;
     Button backupButton, restoreButton;
     private ProgressBar recordProgress;
@@ -56,6 +61,11 @@ public class MainActivity extends Activity {
     TextView label(String value, float size, int color) {
         TextView view = new TextView(this);
         view.setText(value); view.setTextSize(size); view.setTextColor(color);
+        return view;
+    }
+    private TextView heading(String value, float size, int color) {
+        TextView view = label(value, size, color);
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return view;
     }
     GradientDrawable rounded(int color, float radius) {
@@ -177,7 +187,7 @@ public class MainActivity extends Activity {
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         header.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout name = column();
-        name.addView(label(getString(R.string.app_name), 22, resColor(R.color.text_primary)));
+        name.addView(heading(getString(R.string.app_name), 22, resColor(R.color.text_primary)));
         name.addView(label(getString(R.string.tagline_offline_private), 12, resColor(R.color.subtitle)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
         params.setMarginStart(dp(10));
@@ -190,8 +200,8 @@ public class MainActivity extends Activity {
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setPadding(dp(14), dp(10), dp(14), dp(10));
         hero.setBackground(gradient(new int[]{resColor(R.color.hero_grad_start), resColor(R.color.hero_grad_end)}, 22));
-        hero.addView(label(getString(R.string.hero_label), 11, resColor(R.color.link)));
-        status = label(getString(R.string.status_ready), 18, resColor(R.color.text_primary));
+        hero.addView(heading(getString(R.string.hero_label), 11, resColor(R.color.link)));
+        status = heading(getString(R.string.status_ready), 19, resColor(R.color.text_primary));
         hero.addView(status, margins(0, 2, 0, 0));
         statusDetail = label("", 13, resColor(R.color.subtitle));
         statusDetail.setVisibility(View.GONE);
@@ -223,7 +233,9 @@ public class MainActivity extends Activity {
                 scheduleValue, v -> scheduleDialog());
         View retention = timingCard(R.string.setting_retention_title, R.string.setting_retention_subtitle,
                 keepValue, v -> retentionDialog());
-        LinearLayout notifications = settingRow(R.string.notifications_menu, R.string.notification_channel_scheduled_backups);
+        notificationValue = label("", 13, resColor(R.color.link));
+        updateNotificationCount();
+        LinearLayout notifications = settingRow(R.string.notifications_menu, notificationValue);
         notifications.setId(R.id.dashboard_notifications);
         notifications.addView(chevron(), new LinearLayout.LayoutParams(dp(16), -2));
         makeCardClickable(notifications, v -> notificationDialog());
@@ -263,7 +275,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout folderCard() {
-        LinearLayout row = settingRow(R.string.setting_folder_title, R.string.setting_folder_subtitle);
+        LinearLayout row = settingRow(R.string.setting_folder_title, label(getString(R.string.setting_folder_subtitle), 12, muted));
         folderValue.setGravity(Gravity.END);
         folderValue.setMaxLines(2);
         folderValue.setEllipsize(TextUtils.TruncateAt.END);
@@ -274,7 +286,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout encryptionCard() {
-        LinearLayout row = settingRow(R.string.setting_encryption_title, 0);
+        LinearLayout row = settingRow(R.string.setting_encryption_title, label(getString(R.string.setting_encryption_subtitle), 12, muted));
         row.setPaddingRelative(dp(10), dp(5), dp(4), dp(5));
         encryptionSwitch = new Switch(this);
         encryptionSwitch.setContentDescription(getString(R.string.setting_encryption_title));
@@ -284,12 +296,12 @@ public class MainActivity extends Activity {
         return row;
     }
 
-    private LinearLayout settingRow(int title, int subtitle) {
+    private LinearLayout settingRow(int title, TextView subtitle) {
         LinearLayout row = new LinearLayout(this);
         styleDashboardCard(row);
         LinearLayout words = column();
-        words.addView(label(getString(title), 15, resColor(R.color.text_primary)));
-        if (subtitle != 0) words.addView(label(getString(subtitle), 12, muted));
+        words.addView(heading(getString(title), 15, resColor(R.color.text_primary)));
+        if (subtitle != null) words.addView(subtitle);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 2);
         params.setMarginEnd(dp(8));
         row.addView(words, params);
@@ -301,7 +313,7 @@ public class MainActivity extends Activity {
         styleDashboardCard(tile);
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.addView(label(getString(title), 15, resColor(R.color.text_primary)),
+        heading.addView(heading(getString(title), 15, resColor(R.color.text_primary)),
                 new LinearLayout.LayoutParams(0, -2, 1));
         heading.addView(chevron(), new LinearLayout.LayoutParams(dp(16), -2));
         tile.addView(heading);
@@ -337,30 +349,57 @@ public class MainActivity extends Activity {
         return dock;
     }
 
-    private void notificationDialog() {
+    private void updateNotificationCount() {
+        int count = 0;
         String[] keys = {NotificationSettings.SUCCESS, NotificationSettings.WARNING, NotificationSettings.ERROR};
-        String[] labels = {getString(R.string.notifications_success), getString(R.string.notifications_warning),
-                getString(R.string.notifications_error)};
-        boolean[] checked = new boolean[keys.length];
-        for (int i = 0; i < keys.length; i++) checked[i] = NotificationSettings.enabled(this, keys[i]);
-        new AlertDialog.Builder(this).setTitle(R.string.notifications_title)
-                .setMultiChoiceItems(labels, checked, (dialog, index, enabled) -> {
-                    String key = keys[index];
-                    if (enabled || key.equals(NotificationSettings.SUCCESS)) {
-                        NotificationSettings.setEnabled(this, key, enabled);
-                        return;
-                    }
-                    ListView list = ((AlertDialog) dialog).getListView();
-                    list.setItemChecked(index, true);
-                    new AlertDialog.Builder(this)
-                            .setMessage(key.equals(NotificationSettings.WARNING)
-                                    ? R.string.notifications_warning_confirm : R.string.notifications_error_confirm)
-                            .setNegativeButton(R.string.notifications_keep, null)
-                            .setPositiveButton(R.string.notifications_disable, (confirm, which) -> {
-                                NotificationSettings.setEnabled(this, key, false);
-                                list.setItemChecked(index, false);
-                            }).show();
-                }).setPositiveButton(android.R.string.ok, null).show();
+        for (String key : keys) if (NotificationSettings.enabled(this, key)) count++;
+        notificationValue.setText(getString(R.string.notifications_enabled_count, count, keys.length));
+    }
+
+    private void notificationDialog() {
+        LinearLayout options = column();
+        options.addView(notificationSwitch(NotificationSettings.SUCCESS, R.string.notifications_success,
+                R.string.notifications_success_detail, 0));
+        options.addView(notificationSwitch(NotificationSettings.WARNING, R.string.notifications_warning,
+                R.string.notifications_warning_detail, R.string.notifications_warning_confirm));
+        options.addView(notificationSwitch(NotificationSettings.ERROR, R.string.notifications_error,
+                R.string.notifications_error_detail, R.string.notifications_error_confirm));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(options);
+        new AlertDialog.Builder(this).setTitle(R.string.notifications_title).setView(scroll)
+                .setPositiveButton(android.R.string.ok, null).show();
+    }
+
+    private Switch notificationSwitch(String key, int title, int detail, int confirmation) {
+        Switch toggle = new Switch(this);
+        String name = getString(title);
+        SpannableString text = new SpannableString(name + "\n" + getString(detail));
+        text.setSpan(new RelativeSizeSpan(.85f), name.length() + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(resColor(R.color.subtitle)), name.length() + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        toggle.setText(text);
+        toggle.setTextColor(resColor(R.color.text_primary));
+        toggle.setTextSize(16);
+        toggle.setSwitchPadding(dp(12));
+        toggle.setPadding(dp(24), dp(12), dp(24), dp(12));
+        toggle.setChecked(NotificationSettings.enabled(this, key));
+        toggle.setOnCheckedChangeListener((button, enabled) -> {
+            if (enabled == NotificationSettings.enabled(this, key)) return;
+            if (enabled || confirmation == 0) {
+                NotificationSettings.setEnabled(this, key, enabled);
+                updateNotificationCount();
+                return;
+            }
+            button.setChecked(true);
+            new AlertDialog.Builder(this).setMessage(confirmation)
+                    .setNegativeButton(R.string.notifications_keep, null)
+                    .setPositiveButton(R.string.notifications_disable, (dialog, which) -> {
+                        NotificationSettings.setEnabled(this, key, false);
+                        button.setChecked(false);
+                        updateNotificationCount();
+                    }).show();
+        });
+        return toggle;
     }
 
     private Button dockButton(int id, int label, int icon, View.OnClickListener click) {
@@ -381,6 +420,7 @@ public class MainActivity extends Activity {
     private Button dashboardButton(int id, int label, int fill, View.OnClickListener click) {
         Button action = button(getString(label), fill);
         action.setId(id);
+        action.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         action.setMinimumHeight(dp(ACTION_HEIGHT_DP));
         action.setTextColor(resColor(fill == mint ? R.color.accent_ink : R.color.button_text));
         action.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -406,7 +446,8 @@ public class MainActivity extends Activity {
     }
 
     private void addSectionHeading(LinearLayout body, int title) {
-        TextView heading = label(getString(title), 11, resColor(R.color.subtitle));
+        TextView heading = heading(getString(title), 11, resColor(R.color.subtitle));
+        heading.setLetterSpacing(.06f);
         if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
         body.addView(heading, margins(0, 0, 0, 4));
     }
@@ -833,7 +874,7 @@ public class MainActivity extends Activity {
                                java.util.function.IntConsumer apply) {
         int selected = Math.max(0, current);
         TextView value = label(choices[selected], 13, resColor(R.color.link));
-        LinearLayout row = settingRow(title, 0);
+        LinearLayout row = settingRow(title, null);
         value.setGravity(Gravity.END);
         row.addView(value, new LinearLayout.LayoutParams(0, -2, 1));
         row.addView(chevron(), new LinearLayout.LayoutParams(dp(20), -2));
