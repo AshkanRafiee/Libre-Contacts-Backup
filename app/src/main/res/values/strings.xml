@@ -289,4 +289,14 @@
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
     </plurals>
+
+    <string name="notifications_menu">Notifications</string>
+    <string name="notifications_title">Scheduled backup notifications</string>
+    <string name="notifications_success">Successful backups</string>
+    <string name="notifications_warning">Warnings</string>
+    <string name="notifications_error">Errors</string>
+    <string name="notifications_warning_confirm">Turn off warnings? You may miss notices about missing SIM contacts or scheduling problems.</string>
+    <string name="notifications_error_confirm">Turn off error alerts? You may not know when a scheduled backup fails or is skipped.</string>
+    <string name="notifications_disable">Turn off</string>
+    <string name="notifications_keep">Keep on</string>
 </resources>

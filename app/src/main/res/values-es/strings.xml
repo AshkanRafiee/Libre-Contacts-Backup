@@ -268,4 +268,14 @@
         <item quantity="one">%1$d conjunto</item>
         <item quantity="other">%1$d conjuntos</item>
     </plurals>
+
+    <string name="notifications_menu">Notificaciones</string>
+    <string name="notifications_title">Notificaciones de copias de seguridad programadas</string>
+    <string name="notifications_success">Copias de seguridad completadas correctamente</string>
+    <string name="notifications_warning">Advertencias</string>
+    <string name="notifications_error">Errores</string>
+    <string name="notifications_warning_confirm">¿Desactivar las advertencias? Podrías perderte avisos sobre contactos de la SIM que falten o problemas de programación.</string>
+    <string name="notifications_error_confirm">¿Desactivar las alertas de error? Es posible que no te enteres si falla o se omite una copia de seguridad programada.</string>
+    <string name="notifications_disable">Desactivar</string>
+    <string name="notifications_keep">Mantener activadas</string>
 </resources>
