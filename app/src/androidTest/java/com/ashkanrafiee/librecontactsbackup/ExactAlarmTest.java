@@ -3,9 +3,13 @@ package com.ashkanrafiee.librecontactsbackup;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -14,6 +18,7 @@ import org.junit.runner.RunWith;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 /**
  * Hermetic checks for {@link AlarmScheduler}'s exact-alarm helpers.
@@ -76,16 +81,38 @@ public class ExactAlarmTest {
         assertEquals(NotificationSettings.ERROR, new BackupManager.BackupOutcome(false, "failed").notificationCategory);
     }
 
-    @Test public void exactNotificationNeverThrows() {
+    @Test public void backupResultsAndAlarmRemindersUseTheirOwnChannels() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        MainActivity.showExactAlarmNotification(context);
-        // Leave no trace in the shade on the test device.
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        org.junit.Assume.assumeTrue(manager.areNotificationsEnabled());
         try {
-            android.app.NotificationManager manager =
-                    (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (manager != null) manager.cancel(92);
-        } catch (Exception ignored) {
+            MainActivity.showScheduledNotification(context, "saved", NotificationSettings.SUCCESS, null);
+            assertPosted(manager, 91, "scheduled_backups", Notification.CATEGORY_STATUS);
+            MainActivity.showScheduledNotification(context, "SIM unavailable", NotificationSettings.WARNING, null);
+            assertPosted(manager, 91, "backup_warnings", Notification.CATEGORY_STATUS);
+            MainActivity.showScheduledNotification(context, "skipped", NotificationSettings.ERROR, "folder_missing");
+            assertPosted(manager, 91, "backup_errors", Notification.CATEGORY_ERROR);
+            assertTrue(MainActivity.showExactAlarmNotification(context));
+            assertPosted(manager, 92, "backup_warnings", Notification.CATEGORY_REMINDER);
+        } finally {
+            manager.cancel(91);
+            manager.cancel(92);
         }
-        assertTrue(true);
+    }
+
+    private static void assertPosted(NotificationManager manager, int id, String channel, String category) {
+        long deadline = SystemClock.elapsedRealtime() + 3000;
+        do {
+            for (StatusBarNotification item : manager.getActiveNotifications()) {
+                Notification n = item.getNotification();
+                if (item.getId() == id && channel.equals(n.getChannelId())) {
+                    assertEquals(category, n.category);
+                    if (Build.VERSION.SDK_INT >= 28) assertEquals(R.drawable.ic_backup_notification, n.getSmallIcon().getResId());
+                    return;
+                }
+            }
+            SystemClock.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        fail("Missing notification on " + channel);
     }
 }

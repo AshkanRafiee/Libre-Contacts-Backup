@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        NotificationSettings.createChannels(this);
         mint = resColor(R.color.accent); background = resColor(R.color.bg);
         card = resColor(R.color.panel); muted = resColor(R.color.muted);
         getWindow().setStatusBarColor(background);
@@ -393,6 +394,7 @@ public class MainActivity extends Activity {
             if (enabled == NotificationSettings.enabled(this, key)) return;
             if (enabled || confirmation == 0) {
                 NotificationSettings.setEnabled(this, key, enabled);
+                if (NotificationSettings.WARNING.equals(key)) maybeExactAlarmNotice();
                 updateNotificationCount();
                 return;
             }
@@ -401,6 +403,7 @@ public class MainActivity extends Activity {
                     .setNegativeButton(R.string.notifications_keep, null)
                     .setPositiveButton(R.string.notifications_disable, (dialog, which) -> {
                         NotificationSettings.setEnabled(this, key, false);
+                        if (NotificationSettings.WARNING.equals(key)) maybeExactAlarmNotice();
                         button.setChecked(false);
                         updateNotificationCount();
                     }).show();
@@ -583,12 +586,12 @@ public class MainActivity extends Activity {
     void maybeExactAlarmNotice() {
         SharedPreferences p = BackupManager.prefs(this);
         boolean enabled = p.getBoolean("scheduleEnabled", false);
-        if (enabled && !AlarmScheduler.canScheduleExact(this)) {
-            if (!p.getBoolean("exactMissingNotified", false) && NotificationSettings.enabled(this, NotificationSettings.WARNING)) {
+        if (enabled && !AlarmScheduler.canScheduleExact(this) && NotificationSettings.enabled(this, NotificationSettings.WARNING)) {
+            if (!p.getBoolean("exactMissingNotified", false) && showExactAlarmNotification(this)) {
                 p.edit().putBoolean("exactMissingNotified", true).apply();
-                showExactAlarmNotification(this);
             }
         } else if (p.getBoolean("exactMissingNotified", false)) {
+            getSystemService(NotificationManager.class).cancel(92);
             p.edit().remove("exactMissingNotified").apply();
         }
     }
@@ -608,7 +611,13 @@ public class MainActivity extends Activity {
             currentLabel += "\n" + getString(R.string.schedule_battery);
         TextView current = label(getString(R.string.dialog_schedule_current, currentLabel), 12, muted); current.setPadding(0, dp(6), 0, 0); titleBox.addView(current);
         AlertDialog.Builder scheduleBuilder = new AlertDialog.Builder(this).setCustomTitle(titleBox).setItems(new String[]{getString(R.string.schedule_option_off), getString(R.string.schedule_option_daily), getString(R.string.schedule_option_weekly), getString(R.string.schedule_option_monthly)}, (dialog, which) -> {
-            if (which == 0) { AlarmScheduler.setEnabled(this, false); scheduleValue.setText(AlarmScheduler.displayLabel(this)); AlarmScheduler.scheduleNext(this); return; }
+            if (which == 0) {
+                AlarmScheduler.setEnabled(this, false);
+                AlarmScheduler.scheduleNext(this);
+                maybeExactAlarmNotice();
+                load();
+                return;
+            }
             if (BackupManager.folder(this).isEmpty()) { pendingScheduleMode = which; chooseFolder(); return; }
             if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) { pendingScheduleMode = which; requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 24); return; }
             beginSchedule(which);
@@ -1477,20 +1486,23 @@ public class MainActivity extends Activity {
     }
     public static void notice(Context context, String title, String body) { new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, title + ": " + body, Toast.LENGTH_LONG).show()); }
     static void showScheduledNotification(Context context, String result, String category, String reason) {
-        if (!NotificationSettings.enabled(context, category)) return;
         try {
-            final String channelId = "scheduled_backups";
-            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(channelId, context.getString(R.string.notification_channel_scheduled_backups), NotificationManager.IMPORTANCE_DEFAULT));
+            NotificationSettings.createChannels(context);
+            if (!NotificationSettings.canPost(context, category)) return;
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
             Intent open = new Intent(context, MainActivity.class);
             if (reason != null) open.putExtra("notification_action", reason);
             PendingIntent pending = PendingIntent.getActivity(context, 91, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            String title = context.getString(NotificationSettings.SUCCESS.equals(category)
-                    ? R.string.notification_backup_complete_title : R.string.notification_backup_needs_attention_title);
+            boolean error = NotificationSettings.ERROR.equals(category);
+            String title = context.getString(error ? R.string.notification_backup_failed_title
+                    : NotificationSettings.SUCCESS.equals(category) ? R.string.notification_backup_complete_title
+                    : R.string.notification_backup_needs_attention_title);
             String message = result == null ? context.getString(R.string.notification_backup_not_completed) : result;
-            Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, channelId) : new Notification.Builder(context);
-            builder.setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle(title).setContentText(message).setAutoCancel(true).setContentIntent(pending).setCategory(Notification.CATEGORY_STATUS);
-            if (NotificationSettings.WARNING.equals(category)) builder.setStyle(new Notification.BigTextStyle().bigText(message));
+            Notification.Builder builder = new Notification.Builder(context, NotificationSettings.channelId(category))
+                    .setSmallIcon(R.drawable.ic_backup_notification).setContentTitle(title).setContentText(message)
+                    .setAutoCancel(true).setContentIntent(pending)
+                    .setCategory(error ? Notification.CATEGORY_ERROR : Notification.CATEGORY_STATUS)
+                    .setStyle(new Notification.BigTextStyle().bigText(message));
             manager.notify(91, builder.build());
         } catch (Exception error) { Log.e("LibreContactsBackup", "Unable to show scheduled backup notification", error); }
     }
@@ -1499,20 +1511,20 @@ public class MainActivity extends Activity {
      * backups. Tapping it opens the system Alarms & reminders screen for this
      * app directly (a content intent, not a trampoline). Never throws.
      */
-    public static void showExactAlarmNotification(Context context) {
+    public static boolean showExactAlarmNotification(Context context) {
         try {
-            final String channelId = "scheduled_backups";
-            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (!NotificationSettings.enabled(context, NotificationSettings.WARNING)) {
-                manager.cancel(92);
-                return;
-            }
-            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(channelId, context.getString(R.string.notification_channel_scheduled_backups), NotificationManager.IMPORTANCE_DEFAULT));
+            NotificationSettings.createChannels(context);
+            if (!NotificationSettings.canPost(context, NotificationSettings.WARNING)) return false;
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
             PendingIntent pending = PendingIntent.getActivity(context, 92, AlarmScheduler.exactRequestIntent(context), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, channelId) : new Notification.Builder(context);
-            builder.setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle(context.getString(R.string.notification_backup_needs_attention_title)).setContentText(context.getString(R.string.schedule_exact_needed)).setAutoCancel(true).setContentIntent(pending).setCategory(Notification.CATEGORY_REMINDER);
+            Notification.Builder builder = new Notification.Builder(context, NotificationSettings.channelId(NotificationSettings.WARNING));
+            builder.setSmallIcon(R.drawable.ic_backup_notification).setContentTitle(context.getString(R.string.notification_backup_needs_attention_title)).setContentText(context.getString(R.string.schedule_exact_needed)).setAutoCancel(true).setContentIntent(pending).setCategory(Notification.CATEGORY_REMINDER);
             manager.notify(92, builder.build());
-        } catch (Exception error) { Log.e("LibreContactsBackup", "Unable to show exact-alarm notification", error); }
+            return true;
+        } catch (Exception error) {
+            Log.e("LibreContactsBackup", "Unable to show exact-alarm notification", error);
+            return false;
+        }
     }
 
 }

@@ -20,6 +20,8 @@ On Android 12 and later, allow **Alarms & reminders** if prompted. If backups ar
 
 Open **Notifications** beside **Encryption** to choose which scheduled backup alerts you receive. All three are on by default. Turn off **Successful backups** to silence routine confirmations. **Warnings** cover unavailable SIM contacts and missing alarm access. **Errors** cover failed or skipped backups. Turning off warnings or errors requires confirmation.
 
+Android also lists these three categories in the app’s notification settings. If alerts are missing, check that Android allows the app and the category you want. If you muted the old **Scheduled backups** category, turn it back on to make the individual categories available.
+
 Android can still delay or skip a run. Don’t assume a scheduled time means a backup was created: check the last result in the app and the archive in your folder. If a run was missed, use **Back up now** rather than relying on a catch-up run.
 
 ## Decide how long to keep backups
