@@ -27,7 +27,7 @@
     <string name="setting_schedule_title">زمان‌بندی</string>
     <string name="setting_schedule_subtitle">زمان اجرای پشتیبان‌گیری‌های خودکار</string>
     <string name="setting_retention_title">نگه‌داری پشتیبان‌ها</string>
-    <string name="setting_retention_subtitle">مدت زمان نگه‌داری مجموعه‌های پشتیبان</string>
+    <string name="setting_retention_subtitle">مدت نگه‌داری پشتیبان‌ها</string>
     <string name="setting_encryption_title">رمزگذاری</string>
     <string name="setting_encryption_subtitle">AES-256</string>
     <string name="language_system_default">پیش‌فرض سیستم</string>
