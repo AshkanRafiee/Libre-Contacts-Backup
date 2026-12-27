@@ -187,7 +187,9 @@ public class MainActivity extends Activity {
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         header.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout name = column();
-        name.addView(heading(getString(R.string.app_name), 22, resColor(R.color.text_primary)));
+        TextView title = heading(getString(R.string.app_name), 22, resColor(R.color.text_primary));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        name.addView(title);
         name.addView(label(getString(R.string.tagline_offline_private), 12, resColor(R.color.subtitle)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
         params.setMarginStart(dp(10));
@@ -301,7 +303,10 @@ public class MainActivity extends Activity {
         styleDashboardCard(row);
         LinearLayout words = column();
         words.addView(heading(getString(title), 15, resColor(R.color.text_primary)));
-        if (subtitle != null) words.addView(subtitle);
+        if (subtitle != null) {
+            subtitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            words.addView(subtitle);
+        }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 2);
         params.setMarginEnd(dp(8));
         row.addView(words, params);

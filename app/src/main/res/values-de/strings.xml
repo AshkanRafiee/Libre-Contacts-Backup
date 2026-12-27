@@ -26,7 +26,7 @@
     <string name="folder_selected_generic">Ausgewählt</string>
     <string name="setting_schedule_title">Zeitplan</string>
     <string name="setting_schedule_subtitle">Wann automatische Sicherungen ausgeführt werden</string>
-    <string name="setting_retention_title">Backup-Aufbewahrung</string>
+    <string name="setting_retention_title">Aufbewahrung</string>
     <string name="setting_retention_subtitle">Wie lange Sicherungssätze aufbewahrt werden</string>
     <string name="setting_encryption_title">Verschlüsselung</string>
     <string name="setting_encryption_subtitle">AES-256</string>
