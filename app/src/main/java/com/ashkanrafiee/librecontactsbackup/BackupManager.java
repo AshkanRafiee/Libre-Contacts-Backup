@@ -509,7 +509,7 @@ public final class BackupManager {
     // iteration count, salt, or iv is caught by GCM's own authentication tag rather
     // than just happening to derive a key that doesn't decrypt — the same guarantee
     // the ciphertext itself already had.
-    private static byte[] encryptArchive(byte[] input, String password) throws Exception {
+    static byte[] encryptArchive(byte[] input, String password) throws Exception {
         byte[] salt = new byte[16], iv = new byte[12]; SecureRandom random = new SecureRandom(); random.nextBytes(salt); random.nextBytes(iv);
         ByteArrayOutputStream header = new ByteArrayOutputStream();
         header.write(MAGIC_V2); header.write(intToBytes(KEY_DERIVATION_ITERATIONS)); header.write(salt); header.write(iv);
