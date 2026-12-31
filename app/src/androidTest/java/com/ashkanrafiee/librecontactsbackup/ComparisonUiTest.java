@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.database.DataSetObserver;
+import android.net.Uri;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +14,7 @@ import android.view.inspector.WindowInspector;
 import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.SearchView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -24,11 +26,14 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.DataRowSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.RawContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
+import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Status;
+import com.ashkanrafiee.librecontactsbackup.ComparisonDialog.Source;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -38,6 +43,62 @@ import java.util.concurrent.atomic.AtomicReference;
 @RunWith(AndroidJUnit4.class)
 @SdkSuppress(minSdkVersion = 29)
 public class ComparisonUiTest {
+    @Test public void removingUndatedSourceRestoresChronologyAndTiesKeepSelectionOrder() {
+        Source unknown = new Source(Uri.parse("content://test/unknown"), false);
+        Source newer = new Source(Uri.parse("content://test/newer"), false);
+        Source older = new Source(Uri.parse("content://test/older"), false);
+        Source tied = new Source(Uri.parse("content://test/tied"), false);
+        older.date = tied.date = Instant.EPOCH;
+        newer.date = Instant.EPOCH.plusSeconds(60);
+        List<Source> files = new ArrayList<>(Arrays.asList(unknown, newer, older, tied));
+        ComparisonDialog.sortSources(files);
+        assertEquals(unknown, files.get(0));
+        files.remove(unknown);
+        ComparisonDialog.sortSources(files);
+        assertEquals(Arrays.asList(older, tied, newer), files);
+    }
+
+    @Test public void resultsFilterMissingAndAddedWithoutMixingSources() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Source older = new Source(Uri.parse("content://test/old"), false);
+            Source newer = new Source(Uri.parse("content://test/new"), false);
+            older.data = new AndroidContactsSnapshot();
+            newer.data = new AndroidContactsSnapshot();
+            older.data.addContact(new AndroidContactSnapshot(1, "Alice"));
+            newer.data.addContact(new AndroidContactSnapshot(1, "Bob"));
+            scenario.onActivity(a -> new ComparisonResults(a, a.comparison, older, newer).show(Status.MISSING, ""));
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(a -> {
+                View root = dialogRoot(a);
+                ListView list = find(root, ListView.class);
+                assertEquals(1, list.getCount());
+                assertEquals("Alice", ((TextView)list.getAdapter().getView(0, null, list)).getText());
+                find(root, Spinner.class).setSelection(Status.ADDED.ordinal());
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(a -> {
+                View root = dialogRoot(a);
+                ListView list = find(root, ListView.class);
+                assertEquals("Bob", ((TextView)list.getAdapter().getView(0, null, list)).getText());
+                find(root, SearchView.class).setQuery("Alice", false);
+                assertEquals(0, list.getCount());
+                assertFalse(root.findViewById(android.R.id.button1).isEnabled());
+            });
+        }
+    }
+
+    @Test public void rotateAndCancelFileSelectionKeepsComparisonAvailable() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(a -> a.findViewById(R.id.dashboard_compare).performClick());
+            scenario.recreate();
+            scenario.onActivity(a -> {
+                assertTrue(a.comparison.result(40, null));
+                assertTrue(a.comparison.result(41, null));
+                assertTrue(dialogRoot(a).isShown());
+            });
+        }
+    }
+
     @Test public void dashboard_opens_comparison_with_file_and_phone_actions() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(a -> {

@@ -16,6 +16,7 @@ import android.widget.CheckedTextView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SearchView;
+import android.widget.Toast;
 
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.DataRowSnapshot;
@@ -119,8 +120,21 @@ final class ContactPicker extends BaseAdapter {
             updateButtons();
         });
         String unnamed = activity.getString(R.string.picker_unnamed);
-        new Thread(() -> {
-            for (AndroidContactSnapshot contact : snapshot.contacts) entries.add(new Entry(contact, unnamed));
+        Thread index = new Thread(() -> {
+            try {
+                for (AndroidContactSnapshot contact : snapshot.contacts) {
+                    if (Thread.currentThread().isInterrupted()) return;
+                    entries.add(new Entry(contact, unnamed));
+                }
+            } catch (OutOfMemoryError exhausted) {
+                entries.clear();
+                activity.runOnUiThread(() -> {
+                    if (!dialog.isShowing() || activity.isDestroyed()) return;
+                    dialog.dismiss();
+                    Toast.makeText(activity, R.string.compare_memory, Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
             activity.runOnUiThread(() -> {
                 if (!dialog.isShowing() || activity.isDestroyed()) return;
                 search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
@@ -133,7 +147,10 @@ final class ContactPicker extends BaseAdapter {
                 });
                 filter(search.getQuery().toString());
             });
-        }).start();
+        }, "contacts-picker");
+        dialog.setOnDismissListener(d -> index.interrupt());
+        activity.track(dialog);
+        index.start();
     }
 
     private void filter(String query) {

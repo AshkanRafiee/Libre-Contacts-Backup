@@ -29,6 +29,9 @@ final class ComparisonDialog {
 
     private static final class Session {
         final List<Source> files = new ArrayList<>();
+        Source first, next;
+        Status category = Status.MISSING;
+        String query = "";
         AndroidContactsSnapshot output;
         char[] password;
 
@@ -61,7 +64,24 @@ final class ComparisonDialog {
     Object retain() { return sources != null && sources.isShowing() ? session : null; }
 
     void resume(Object state) {
-        if (state instanceof Session) { session = (Session) state; open(); }
+        if (!(state instanceof Session)) return;
+        session = (Session) state;
+        open();
+        if (session.first != null && session.output == null) {
+            Source first = session.first, next = session.next;
+            work(() -> results(first, next));
+        }
+    }
+
+    void remember(Status category, String query) {
+        session.category = category;
+        session.query = query;
+    }
+
+    void clearResults() {
+        if (a.isChangingConfigurations()) return;
+        session.first = session.next = null;
+        remember(Status.MISSING, "");
     }
 
     void close() {
@@ -72,6 +92,7 @@ final class ComparisonDialog {
     }
 
     void open() {
+        sortSources(session.files);
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(a.dp(18), 0, a.dp(18), 0);
@@ -153,9 +174,6 @@ final class ComparisonDialog {
             });
             return () -> {
                 session.files.add(file);
-                if (session.files.stream().allMatch(f -> f.date != null)) {
-                    session.files.sort(Comparator.comparing(f -> f.date));
-                }
                 open();
             };
         });
@@ -202,11 +220,15 @@ final class ComparisonDialog {
 
     private boolean needsWrite;
 
+    static void sortSources(List<Source> files) {
+        if (files.stream().allMatch(f -> f.date != null)) files.sort(Comparator.comparing(f -> f.date));
+    }
+
     private void history() {
         List<Source> files = new ArrayList<>(session.files);
         for (int i = 1; i < files.size(); i++) {
             Instant date = files.get(i).date;
-            if (date == null || files.get(i - 1).date == null || date.equals(files.get(i - 1).date)) {
+            if (date == null || files.get(i - 1).date == null || !date.isAfter(files.get(i - 1).date)) {
                 new AlertDialog.Builder(a).setMessage(R.string.compare_order).setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(android.R.string.ok, (d, w) -> timeline(files)).show();
                 return;
@@ -229,6 +251,7 @@ final class ComparisonDialog {
             }
             return () -> {
                 AlertDialog dialog = new AlertDialog.Builder(a).setTitle(R.string.compare_history).setItems(intervals, null).show();
+                a.track(dialog);
                 dialog.getListView().setOnItemClickListener((p, v, i, id) -> work(() -> results(files.get(i), files.get(i + 1))));
             };
         });
@@ -236,7 +259,11 @@ final class ComparisonDialog {
 
     private Runnable results(Source first, Source next) {
         ComparisonResults results = new ComparisonResults(a, this, first, next);
-        return results::show;
+        return () -> {
+            session.first = first;
+            session.next = next;
+            results.show(session.category, session.query);
+        };
     }
 
     void save(Source base, Source older, List<AndroidContactSnapshot> copies, Entry recover) {
@@ -257,7 +284,7 @@ final class ComparisonDialog {
             merged.simContacts.subList(base.data.simContacts.size(), merged.simContacts.size()).clear();
             if (recover != null) {
                 int index = base.data.contacts.indexOf(recover.after);
-                merged.contacts.set(index, ContactComparison.recoverMissing(recover.before, recover.after));
+                merged.contacts.set(index, ContactComparison.recoverMissing(recover.before, recover.after, merged));
             }
             return () -> {
                 session.output = merged;
@@ -282,7 +309,10 @@ final class ComparisonDialog {
             catch (Exception failure) { done = () -> message(R.string.compare_failed); }
             Runnable callback = done;
             a.runOnUiThread(() -> {
-                if (a.isDestroyed() || a.isFinishing()) return;
+                if (a.isDestroyed() || a.isFinishing()) {
+                    if (title == R.string.compare_saving) callback.run();
+                    return;
+                }
                 progress.dismiss();
                 progress = null;
                 callback.run();
@@ -290,5 +320,5 @@ final class ComparisonDialog {
         }, "contacts-compare").start();
     }
 
-    private void message(int text) { Toast.makeText(a, text, Toast.LENGTH_LONG).show(); }
+    private void message(int text) { Toast.makeText(a.getApplicationContext(), a.getString(text), Toast.LENGTH_LONG).show(); }
 }

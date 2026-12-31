@@ -58,6 +58,9 @@ public class MainActivity extends Activity {
     private static WeakReference<MainActivity> resumed = new WeakReference<>(null);
     Uri pendingRestoreUri;
     final ComparisonDialog comparison = new ComparisonDialog(this);
+    private final Set<Dialog> dialogs = Collections.newSetFromMap(new WeakHashMap<>());
+
+    void track(Dialog dialog) { dialogs.add(dialog); }
 
     int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + .5f); }
     int resColor(int id) { return getResources().getColor(id); }
@@ -583,6 +586,7 @@ public class MainActivity extends Activity {
     @Override public Object onRetainNonConfigurationInstance() { return comparison.retain(); }
 
     @Override protected void onDestroy() {
+        for (Dialog dialog : new ArrayList<>(dialogs)) dialog.dismiss();
         comparison.close();
         hideRestoreProgress();
         super.onDestroy();
@@ -1016,6 +1020,7 @@ public class MainActivity extends Activity {
                 .setNegativeButton(getString(R.string.action_cancel), (dialogInterface, which) -> revertSwitchIfConfirm.run())
                 .setPositiveButton(comparing ? android.R.string.ok : confirm ? R.string.action_enable : R.string.action_restore, null).create();
         dialog.setOnCancelListener(ignored -> revertSwitchIfConfirm.run());
+        track(dialog);
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { String password = first.getText().toString(); if (password.length() < 8 || (repeated != null && !password.equals(repeated.getText().toString()))) { first.setError(repeated == null ? getString(R.string.password_error_length) : getString(R.string.password_error_mismatch)); return; } dialog.dismiss(); action.run(password); })); dialog.show();
     }
     void restoreSelected(Uri uri) {
@@ -1108,6 +1113,11 @@ public class MainActivity extends Activity {
      * in a row — including its text — toggles that row's checkbox.
      */
     void showRestoreSelectionDialog(AndroidContactsSnapshot snapshot, BackupAnalysis analysis, List<Integer> simCards) {
+        showRestoreSelectionDialog(snapshot, analysis, simCards, null, SimRestoreDestination.DEVICE, SimTarget.ORIGINAL_CARDS);
+    }
+
+    private void showRestoreSelectionDialog(AndroidContactsSnapshot snapshot, BackupAnalysis analysis, List<Integer> simCards,
+                                            RestoreOptions previous, SimRestoreDestination previousDestination, int previousTarget) {
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(22), dp(20), dp(22), dp(16));
         panel.setBackground(rounded(card, 22));
@@ -1129,16 +1139,19 @@ public class MainActivity extends Activity {
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
 
         Dialog dialog = new Dialog(this);
+        track(dialog);
+        LinkedHashMap<RestoreCategory, CheckBox> boxes = new LinkedHashMap<>();
         if (!snapshot.contacts.isEmpty()) {
             Button pick = button(getString(R.string.compare_pick), resColor(R.color.button_surface));
             pick.setMinimumHeight(dp(48));
             pick.setOnClickListener(v -> ContactPicker.show(this, snapshot, contacts -> {
                 dialog.dismiss();
-                reviewSelection(snapshot, contacts);
+                EnumSet<RestoreCategory> checked = EnumSet.noneOf(RestoreCategory.class);
+                boxes.forEach((category, box) -> { if (box.isChecked()) checked.add(category); });
+                reviewSelection(snapshot, contacts, RestoreOptions.of(checked), SimRestoreDestination.DEVICE, SimTarget.ORIGINAL_CARDS);
             }));
             content.addView(pick, margins(0, 0, 0, 8));
         }
-        LinkedHashMap<RestoreCategory, CheckBox> boxes = new LinkedHashMap<>();
         final int simCount = analysis.countFor(RestoreCategory.SIM_CONTACTS);
         // Recommended categories first, then the SIM section, then the
         // less-likely extra options — so the choices people actually make sit
@@ -1153,6 +1166,17 @@ public class MainActivity extends Activity {
         for (RestoreCategory category : RestoreCategory.values()) {
             if (category == RestoreCategory.SIM_CONTACTS || category.recommended) continue;
             addCategoryRow(content, boxes, analysis, category);
+        }
+        if (previous != null) {
+            boxes.forEach((category, box) -> box.setChecked(previous.includes(category)));
+            if (simSection != null) {
+                simSection.box.setChecked(previous.includes(RestoreCategory.SIM_CONTACTS));
+                simSection.destination.check(previousDestination == SimRestoreDestination.BOTH ? SimSection.ID_BOTH
+                        : previousDestination == SimRestoreDestination.SIM_CARD ? SimSection.ID_SIM_CARD : SimSection.ID_DEVICE);
+                simSection.targetSubscriptionIdByRadioId.forEach((id, sub) -> {
+                    if (sub == previousTarget && simSection.target != null) simSection.target.check(id);
+                });
+            }
         }
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -1193,19 +1217,28 @@ public class MainActivity extends Activity {
     }
 
     void reviewSelection(AndroidContactsSnapshot source, List<AndroidContactSnapshot> contacts) {
+        reviewSelection(source, contacts, null, SimRestoreDestination.DEVICE, SimTarget.ORIGINAL_CARDS);
+    }
+
+    private void reviewSelection(AndroidContactsSnapshot source, List<AndroidContactSnapshot> contacts,
+                                 RestoreOptions options, SimRestoreDestination destination, int target) {
         comparison.work(() -> {
             AndroidContactsSnapshot subset = SnapshotSelection.select(source, contacts);
             subset.simContacts.clear();
+            if (options != null && options.includes(RestoreCategory.SIM_CONTACTS)) subset.simContacts.addAll(source.simContacts);
             BackupAnalysis analysis = BackupAnalyzer.analyze(subset);
             List<Integer> cards = SimContactsReader.activeAdnSubscriptionIds(getContentResolver());
-            return () -> showRestoreSelectionDialog(subset, analysis, cards);
+            return () -> showRestoreSelectionDialog(subset, analysis, cards, options, destination, target);
         });
     }
 
     private void checkDuplicates(AndroidContactsSnapshot snapshot, RestoreOptions options,
                                  SimRestoreDestination destination, int targetSubId) {
         Runnable restoreAll = () -> performRestore(snapshot, options, destination, targetSubId);
-        if (snapshot.contacts.isEmpty()) { restoreAll.run(); return; }
+        if (snapshot.contacts.isEmpty() || options.selectedCategories().stream().allMatch(c -> c == RestoreCategory.SIM_CONTACTS)) {
+            restoreAll.run();
+            return;
+        }
         comparison.work(() -> {
             List<AndroidContactSnapshot> missing = new ArrayList<>();
             try {
@@ -1226,8 +1259,8 @@ public class MainActivity extends Activity {
                         .setNegativeButton(android.R.string.cancel, null)
                         .setNeutralButton(R.string.compare_anyway, (d, w) -> restoreAll.run());
                 if (!missing.isEmpty()) prompt.setPositiveButton(R.string.compare_only_missing,
-                        (d, w) -> reviewSelection(snapshot, missing));
-                prompt.show();
+                        (d, w) -> reviewSelection(snapshot, missing, options, destination, targetSubId));
+                track(prompt.show());
             };
         });
     }
