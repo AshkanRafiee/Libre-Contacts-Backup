@@ -8,9 +8,10 @@ upload path. The app does not request the Android `INTERNET` permission.
 
 ## Data handled on the device
 
-When you start a manual or scheduled backup, or a restore, Android may grant
-the app access to the contacts and SIM providers needed for the operation. The
-app uses that data on the device to create or restore the archive you selected.
+When you back up, restore, or compare with your phone, Android may grant
+the app access to the contacts and SIM providers needed for the operation.
+Comparing two archives works without Contacts permission. Comparisons run
+on your device. A merged backup is saved only when you choose to create one.
 The app does not independently transmit contact data, phone numbers, email
 addresses, passwords, or archive contents to the project or another third
 party. A Storage Access Framework provider that you select may sync files to

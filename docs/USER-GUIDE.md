@@ -54,11 +54,22 @@ Encryption is off by default. When you enable it, choose a strong password of at
 
 Keep the original password somewhere safe outside the app. You’ll need it to open that archive on this phone or another one. Turning encryption off forgets the saved password and leaves existing files unchanged; clearing app data also removes the saved password without deleting files in your chosen folder. Enabling encryption doesn’t protect archives you already created.
 
+## Compare backups
+
+1. Tap **Compare backups**, then **Add backup** for each `.lcb` or `.lcb.enc` file. Unlock each encrypted file with its own password. To compare one backup with your current address book, choose **Compare with phone** and allow Contacts access.
+2. Choose **View changes** to compare files by creation date. With three or more backups, pick an interval to see what changed between consecutive backups. If dates are unavailable or tied, check the order before continuing. Tap a file to remove it from the list.
+3. Open the category menu to see counts for **Missing**, **Added**, **Modified**, **Unchanged**, and **Needs review**. Search within a category or tap a contact to see details. Missing means no match was found; it does not prove deletion. Names alone and conflicting matches need review. SIM phonebooks are excluded from comparison.
+4. Use **Select contacts** to choose entries from the current view. Restore copies to your phone or, when comparing files, add selected older entries to a new copy of the newer backup. Adding copies can create duplicates. For a modified contact, tap the entry to save a merged backup with missing details added instead. The newer entry keeps its existing values. Groups and app links aren’t transferred by this field merge.
+
+If either source is encrypted, the merged file also requires a password. Choose a new file in a location that supports checking for an empty file. The original backups stay unchanged.
+
+When comparing with your phone, **Recover fields** can add selected missing numbers or email addresses to a single writable local contact. Review the destination and values before confirming. Linked or account-managed entries aren’t edited. Compare again after changing your address book.
+
 ## Restore contacts
 
 1. Tap **Restore from backup** and select a `.lcb` or `.lcb.enc` archive. Grant Contacts access if prompted. For an encrypted archive, enter the password used to create it.
-2. Review the category counts and choose what to include. Contact information, photos, and groups are selected by default.
-3. Tap **Restore**, keep the app open, and check the result for errors or warnings. Skipped data stays in the original archive, which is never modified by a restore.
+2. To restore a subset, tap **Choose individual contacts**, search by name, number or email, and confirm your selection. Use the main restore dialog for SIM entries. Check the category counts and choose what to include. Contact information, photos, and groups are selected by default.
+3. Tap **Restore**. If contacts may already exist, review missing contacts or confirm that you want to restore copies. Keep the app open and check the result for errors or warnings. The original archive stays unchanged.
 
 The app shows when it’s checking the backup, preparing to restore, and finishing up. While it restores contacts, it counts processed contacts separately from those successfully restored.
 
