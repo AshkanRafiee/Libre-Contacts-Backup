@@ -12,6 +12,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactsSnapshotReader;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.time.Instant;
@@ -98,17 +99,37 @@ final class ComparisonFiles {
 
     static void writeArchive(Context context, AndroidContactsSnapshot snapshot, char[] password,
                              OutputStream out) throws Exception {
+        // Count the final document, including ZIP metadata or encryption header and tag.
+        out = bounded(out, BackupArchiveReader.MAX_RAW_SIZE);
         if (password == null || password.length == 0) {
-            BackupArchiveWriter.writeArchive(context, snapshot, out);
+            BackupArchiveWriter.writeMergedArchive(context, snapshot, out);
             return;
         }
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
-        BackupArchiveWriter.writeArchive(context, snapshot, zip);
+        BackupArchiveWriter.writeMergedArchive(context, snapshot, zip);
         byte[] plain = zip.toByteArray();
         try {
             out.write(BackupManager.encryptArchive(plain, new String(password)));
         } finally {
             Arrays.fill(plain, (byte) 0);
         }
+    }
+
+    static OutputStream bounded(OutputStream destination, long limit) {
+        return new FilterOutputStream(destination) {
+            private long remaining = limit;
+
+            @Override public void write(int value) throws IOException {
+                if (remaining == 0) throw new IOException("Merged file too large");
+                out.write(value);
+                remaining--;
+            }
+
+            @Override public void write(byte[] data, int offset, int length) throws IOException {
+                if (length > remaining) throw new IOException("Merged file too large");
+                out.write(data, offset, length);
+                remaining -= length;
+            }
+        };
     }
 }

@@ -43,8 +43,8 @@ public final class BackupArchiveReader {
     // per-entry size, or total inflated size would let a small file expand
     // into an out-of-memory crash on restore (a "decompression bomb").
     private static final int MAX_ENTRY_COUNT = 50;
-    private static final long MAX_ENTRY_SIZE = 200L * 1024 * 1024;
-    private static final long MAX_TOTAL_SIZE = 500L * 1024 * 1024;
+    static final long MAX_ENTRY_SIZE = 200L * 1024 * 1024;
+    static final long MAX_TOTAL_SIZE = 500L * 1024 * 1024;
     // A raw archive is the compressed form of the entries, so it can never
     // legitimately reach the inflated bound plus more than bookkeeping slack.
     // This keeps an adversarial or corrupted file from being slurped into

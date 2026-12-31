@@ -56,19 +56,40 @@ public final class BackupArchiveWriter {
                                      AndroidContactsSnapshot snapshot,
                                      OutputStream outputStream,
                                      NormalizedJsonExporter.ContactProgress progress) throws IOException {
+        writeArchive(context, snapshot, outputStream, progress, false);
+    }
+
+    public static void writeMergedArchive(Context context, AndroidContactsSnapshot snapshot,
+                                          OutputStream outputStream) throws IOException {
+        writeArchive(context, snapshot, outputStream, null, true);
+    }
+
+    static long checkMergedEntry(long total, int size) throws IOException {
+        if (size > BackupArchiveReader.MAX_ENTRY_SIZE || total + size > BackupArchiveReader.MAX_TOTAL_SIZE) {
+            throw new IOException("Merged archive exceeds restore limits");
+        }
+        return total + size;
+    }
+
+    private static void writeArchive(Context context, AndroidContactsSnapshot snapshot, OutputStream outputStream,
+                                     NormalizedJsonExporter.ContactProgress progress, boolean merged) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(outputStream)) {
 
             // 1. Canonical lossless snapshot
             byte[] canonicalJson = NormalizedJsonExporter.exportCanonical(snapshot, progress).getBytes(StandardCharsets.UTF_8);
+            long total = merged ? checkMergedEntry(0, canonicalJson.length) : 0;
 
             // 2. Derived VCF
             byte[] vcf = VCardExporter.exportVcf(snapshot).getBytes(StandardCharsets.UTF_8);
+            if (merged) total = checkMergedEntry(total, vcf.length);
 
             // 3. Derived normalized JSON (human-readable)
             byte[] normalizedJson = NormalizedJsonExporter.exportNormalized(snapshot).getBytes(StandardCharsets.UTF_8);
+            if (merged) total = checkMergedEntry(total, normalizedJson.length);
 
             // 4. Derived CSV
             byte[] csv = NormalizedCsvExporter.exportCsv(snapshot).getBytes(StandardCharsets.UTF_8);
+            if (merged) total = checkMergedEntry(total, csv.length);
 
             // Compute checksums
             BackupManifest manifest = new BackupManifest();
@@ -86,6 +107,7 @@ public final class BackupArchiveWriter {
             manifest.androidApi = Build.VERSION.SDK_INT;
 
             byte[] manifestBytes = manifest.toJson().toString(2).getBytes(StandardCharsets.UTF_8);
+            if (merged) checkMergedEntry(total, manifestBytes.length);
 
             // Write ZIP entries
             addEntry(zip, "manifest.json", manifestBytes);

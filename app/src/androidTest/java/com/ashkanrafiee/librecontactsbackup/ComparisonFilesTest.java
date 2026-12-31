@@ -12,9 +12,11 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 
 import static org.junit.Assert.*;
 
@@ -52,6 +54,18 @@ public class ComparisonFilesTest {
                 file.delete();
             }
         }
+    }
+
+    @Test public void finalSizeIncludesEncryptionFraming() throws Exception {
+        byte[] plain = new byte[32];
+        byte[] framed = BackupManager.encryptArchive(plain, "test export");
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        OutputStream limited = ComparisonFiles.bounded(bytes, plain.length);
+        assertThrows(IOException.class, () -> limited.write(framed));
+        assertEquals(0, bytes.size());
+        limited.write(plain);
+        assertThrows(IOException.class, () -> limited.write(0));
+        assertArrayEquals(plain, bytes.toByteArray());
     }
 
     @Test public void invalidDestinationClearsPassword() throws Exception {
