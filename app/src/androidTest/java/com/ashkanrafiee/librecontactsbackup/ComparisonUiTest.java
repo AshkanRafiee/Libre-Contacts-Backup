@@ -14,7 +14,6 @@ import android.view.inspector.WindowInspector;
 import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.SearchView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -72,14 +71,16 @@ public class ComparisonUiTest {
                 View root = dialogRoot(a);
                 ListView list = find(root, ListView.class);
                 assertEquals(1, list.getCount());
-                assertEquals("Alice", ((TextView)list.getAdapter().getView(0, null, list)).getText());
-                find(root, Spinner.class).setSelection(Status.ADDED.ordinal());
+                assertEquals("Alice", ((TextView)list.getAdapter().getView(0, null, list)).getText().toString());
+                assertTrue(root.findViewWithTag(Status.MISSING).isSelected());
+                root.findViewWithTag(Status.ADDED).performClick();
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(a -> {
                 View root = dialogRoot(a);
                 ListView list = find(root, ListView.class);
-                assertEquals("Bob", ((TextView)list.getAdapter().getView(0, null, list)).getText());
+                assertEquals("Bob", ((TextView)list.getAdapter().getView(0, null, list)).getText().toString());
+                assertTrue(root.findViewWithTag(Status.ADDED).isSelected());
                 find(root, SearchView.class).setQuery("Alice", false);
                 assertEquals(0, list.getCount());
                 assertFalse(root.findViewById(android.R.id.button1).isEnabled());

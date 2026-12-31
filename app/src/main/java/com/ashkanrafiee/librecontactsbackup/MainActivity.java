@@ -1123,7 +1123,7 @@ public class MainActivity extends Activity {
         panel.setPadding(dp(22), dp(20), dp(22), dp(16));
         panel.setBackground(rounded(card, 22));
 
-        panel.addView(label(getString(R.string.restore_dialog_title), 18, resColor(R.color.text_primary)), margins(0, 0, 0, 4));
+        panel.addView(heading(getString(R.string.restore_dialog_title), 20, resColor(R.color.text_primary)), margins(0, 0, 0, 4));
 
         String contactsPart = getResources().getQuantityString(R.plurals.contacts_count, analysis.contactCount, analysis.contactCount);
         String fieldsPart = getResources().getQuantityString(R.plurals.data_fields_count, analysis.dataRowCount, analysis.dataRowCount);
@@ -1184,15 +1184,19 @@ public class MainActivity extends Activity {
         LinearLayout buttons = new LinearLayout(this); buttons.setOrientation(LinearLayout.HORIZONTAL);
         Button cancel = button(getString(R.string.action_cancel), resColor(R.color.button_surface)); cancel.setTextColor(resColor(R.color.button_text));
         Button restore = button(getString(R.string.action_restore), mint); restore.setTextColor(resColor(R.color.accent_ink));
-        buttons.addView(cancel, new LinearLayout.LayoutParams(0, dp(46), 1));
-        LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(0, dp(46), 1); restoreParams.setMarginStart(dp(10));
+        buttons.addView(cancel, new LinearLayout.LayoutParams(0, dp(48), 1));
+        LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(0, dp(48), 1); restoreParams.setMarginStart(dp(10));
         buttons.addView(restore, restoreParams);
         panel.addView(buttons, margins(0, 14, 0, 0));
 
         dialog.setContentView(panel);
         dialog.setCancelable(true);
         Window window = dialog.getWindow();
-        if (window != null) { window.setBackgroundDrawableResource(android.R.color.transparent); window.setLayout(dp(320), dp(480)); }
+        if (window != null) {
+            int[] size = windowPixels();
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(Math.min(dp(420), size[0] * 92 / 100), Math.min(dp(620), size[1] * 86 / 100));
+        }
 
         cancel.setOnClickListener(v -> dialog.dismiss());
         restore.setOnClickListener(v -> {
@@ -1268,7 +1272,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.TOP);
         row.setPadding(0, dp(10), 0, dp(10));
 
-        CheckBox box = new CheckBox(this);
+        CheckBox box = restoreCheckbox();
         box.setChecked(category.recommended);
         boxes.put(category, box);
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(-2, -2);
@@ -1288,6 +1292,13 @@ public class MainActivity extends Activity {
 
         row.setOnClickListener(v -> box.toggle());
         content.addView(row);
+    }
+
+    private CheckBox restoreCheckbox() {
+        CheckBox box = new CheckBox(this);
+        box.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{resColor(R.color.good), muted}));
+        return box;
     }
 
     private static final class SimSection {
@@ -1333,7 +1344,7 @@ public class MainActivity extends Activity {
         LinearLayout simRow = new LinearLayout(this); simRow.setOrientation(LinearLayout.HORIZONTAL); simRow.setGravity(Gravity.TOP);
         simRow.setPadding(0, dp(10), 0, dp(6));
 
-        CheckBox box = new CheckBox(this);
+        CheckBox box = restoreCheckbox();
         box.setChecked(RestoreCategory.SIM_CONTACTS.recommended);
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(-2, -2);
         boxParams.topMargin = dp(2);
@@ -1451,6 +1462,7 @@ public class MainActivity extends Activity {
 
     void performRestore(AndroidContactsSnapshot snapshot, RestoreOptions options, SimRestoreDestination simDestination, int targetSubId) {
         if (activeOperation != null) return;
+        comparison.invalidatePhone();
         ContactOperation operation = new ContactOperation(false);
         activeOperation = operation;
         renderOperation();

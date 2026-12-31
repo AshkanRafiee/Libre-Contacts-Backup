@@ -5,6 +5,11 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import android.graphics.Typeface;
+import android.text.TextUtils;
+import android.view.Gravity;
 import android.widget.*;
 
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
@@ -24,13 +29,14 @@ final class ComparisonDialog {
     private static final int OPEN = 40, SAVE = 41, PERMISSION = 42;
     private final MainActivity a;
     private AlertDialog sources, progress;
+    private AlertDialog liveResults;
     private Runnable pending;
     private Session session = new Session();
 
     private static final class Session {
         final List<Source> files = new ArrayList<>();
         Source first, next;
-        Status category = Status.MISSING;
+        Status category;
         String query = "";
         AndroidContactsSnapshot output;
         char[] password;
@@ -47,17 +53,28 @@ final class ComparisonDialog {
         final boolean encrypted;
         AndroidContactsSnapshot data;
         Instant date;
+        String name;
 
         Source(Uri uri, boolean encrypted) { this.uri = uri; this.encrypted = encrypted; }
 
-        String title(MainActivity a) {
+        void readName(MainActivity a) {
+            String path = uri.getLastPathSegment();
+            name = path == null ? "" : path.substring(path.lastIndexOf('/') + 1);
+            try (Cursor cursor = a.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst() && !TextUtils.isEmpty(cursor.getString(0))) name = cursor.getString(0);
+            } catch (RuntimeException unsupported) { /* Display names are optional. */ }
+            name = name.substring(0, Math.min(name.length(), 160)).replaceAll("[\\p{Cntrl}\\u202a-\\u202e]", " ");
+        }
+
+        String summary(MainActivity a) {
             if (uri == null) return a.getString(R.string.compare_live);
             String time = date == null ? a.getString(R.string.compare_unknown)
-                    : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date.from(date));
-            String path = uri.getLastPathSegment();
-            String name = path == null ? "" : path.substring(path.lastIndexOf('/') + 1);
-            return time + " · " + a.getResources().getQuantityString(R.plurals.contacts_count,
-                    data.contacts.size(), data.contacts.size()) + (name.isEmpty() ? "" : " · " + name);
+                    : DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date.from(date));
+            return time + " · " + a.getResources().getQuantityString(R.plurals.contacts_count, data.contacts.size(), data.contacts.size());
+        }
+
+        String title(MainActivity a) {
+            return TextUtils.isEmpty(name) ? summary(a) : name + "\n" + summary(a);
         }
     }
 
@@ -81,9 +98,14 @@ final class ComparisonDialog {
     }
 
     void clearResults() {
+        liveResults = null;
         if (a.isChangingConfigurations()) return;
         session.first = session.next = null;
-        remember(Status.MISSING, "");
+        remember(null, "");
+    }
+
+    void invalidatePhone() {
+        if (liveResults != null) liveResults.dismiss();
     }
 
     void close() {
@@ -97,24 +119,35 @@ final class ComparisonDialog {
         sortSources(session.files);
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(a.dp(18), 0, a.dp(18), 0);
-        panel.addView(a.label(a.getString(R.string.compare_intro), 14, a.muted));
-        button(panel, R.string.compare_add, () -> launch(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN));
-        button(panel, R.string.compare_phone, this::chooseForPhone).setEnabled(!session.files.isEmpty());
-        button(panel, R.string.compare_history, this::history).setEnabled(session.files.size() > 1);
+        panel.setPadding(a.dp(20), a.dp(6), a.dp(20), a.dp(8));
+        TextView intro = a.label(a.getString(R.string.compare_intro), 14, a.muted);
+        intro.setLineSpacing(a.dp(2), 1);
+        panel.addView(intro, a.margins(0, 0, 0, 8));
         for (Source file : session.files) {
-            Button remove = button(panel, R.string.compare_remove, () -> new AlertDialog.Builder(a)
+            Button remove = button(panel, R.string.compare_remove, false, () -> a.track(new AlertDialog.Builder(a)
                     .setMessage(R.string.compare_remove).setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok, (d, w) -> { session.files.remove(file); open(); }).show());
-            remove.setText(file.title(a));
-            remove.setMaxLines(4);
+                    .setPositiveButton(android.R.string.ok, (d, w) -> { session.files.remove(file); open(); }).show()));
+            remove.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            remove.setText(ContactPicker.styledLabel(a, file.title(a)));
+            remove.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.ic_menu_close_clear_cancel, 0);
+            remove.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(a.muted));
+            remove.setCompoundDrawablePadding(a.dp(6));
+            remove.setMaxLines(3);
+            remove.setEllipsize(TextUtils.TruncateAt.END);
+            remove.setContentDescription(file.title(a) + ". " + a.getString(R.string.compare_remove));
         }
+        button(panel, R.string.compare_add, session.files.isEmpty(), () -> launch(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN));
+        Button phone = button(panel, R.string.compare_phone, session.files.size() == 1, this::chooseForPhone);
+        phone.setEnabled(!session.files.isEmpty());
+        if (!phone.isEnabled()) phone.setAlpha(.55f);
+        if (session.files.size() > 1) button(panel, R.string.compare_history, true, this::history);
         ScrollView scroll = new ScrollView(a);
         scroll.addView(panel);
         if (sources != null) sources.dismiss();
         sources = new AlertDialog.Builder(a).setTitle(R.string.compare_backups).setView(scroll)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> reset()).setOnCancelListener(d -> reset()).show();
+        sources.getWindow().setBackgroundDrawable(a.rounded(a.card, 24));
     }
 
     private void reset() {
@@ -124,8 +157,11 @@ final class ComparisonDialog {
         sources = null;
     }
 
-    private Button button(LinearLayout panel, int text, Runnable action) {
-        Button button = a.button(a.getString(text), a.resColor(R.color.button_surface));
+    private Button button(LinearLayout panel, int text, boolean primary, Runnable action) {
+        Button button = a.button(a.getString(text), primary ? a.mint : a.resColor(R.color.button_surface));
+        button.setTextColor(a.resColor(primary ? R.color.accent_ink : R.color.button_text));
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setPadding(a.dp(14), a.dp(10), a.dp(14), a.dp(10));
         button.setMinimumHeight(a.dp(48));
         button.setOnClickListener(v -> action.run());
         panel.addView(button, a.margins(0, 8, 0, 0));
@@ -174,6 +210,7 @@ final class ComparisonDialog {
             file.data = ComparisonFiles.read(a, file.uri, password, date -> {
                 if (date != null) file.date = Instant.parse(date);
             });
+            file.readName(a);
             return () -> {
                 session.files.add(file);
                 open();
@@ -264,7 +301,8 @@ final class ComparisonDialog {
         return () -> {
             session.first = first;
             session.next = next;
-            results.show(session.category, session.query);
+            AlertDialog shown = results.show(session.category, session.query);
+            if (next.uri == null) liveResults = shown;
         };
     }
 

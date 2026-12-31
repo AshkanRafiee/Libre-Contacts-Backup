@@ -90,6 +90,7 @@ final class ContactPicker extends BaseAdapter {
             View child = group.getChildAt(i);
             if (child instanceof EditText) {
                 EditText field = (EditText) child;
+                if (!(group instanceof SearchView)) group.setBackground(null);
                 field.setTextSize(16);
                 field.setTextColor(a.resColor(R.color.text_primary));
                 field.setHintTextColor(a.resColor(R.color.muted));
@@ -159,7 +160,7 @@ final class ContactPicker extends BaseAdapter {
         list.setDividerHeight(activity.dp(1));
         list.setFastScrollEnabled(true);
         content.addView(list, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(360), 1));
+                LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(72 * Math.max(2, Math.min(5, snapshot.contacts.size()))), 1));
         TextView title = activity.label(activity.getString(R.string.picker_title), 20,
                 activity.resColor(R.color.text_primary));
         title.setTypeface(Typeface.DEFAULT_BOLD);
