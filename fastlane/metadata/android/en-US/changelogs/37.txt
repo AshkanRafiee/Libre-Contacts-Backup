@@ -1,0 +1,3 @@
+• Compare backups over time or with your phone to spot missing, added and changed contacts. Comparisons stay on your device.
+• Search and restore individual contacts, with warnings about possible duplicates.
+• Recover missing numbers and emails on supported local contacts, or save a merged backup without changing the originals.
