@@ -1,6 +1,8 @@
 package com.ashkanrafiee.librecontactsbackup;
 
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.compare;
+import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.candidates;
+import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.describe;
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.recoverMissing;
 import static org.junit.Assert.*;
 
@@ -12,6 +14,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot.Gro
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Entry;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Status;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
@@ -35,6 +38,46 @@ public class ContactComparisonTest {
         AndroidContactsSnapshot book = new AndroidContactsSnapshot();
         Collections.addAll(book.contacts, people);
         return book;
+    }
+
+    @Test public void candidatesPreferEverySharedIdentityOverNamesakesAndPreserveOrder() {
+        AndroidContactSnapshot before = person("Sam", row("phone_v2", "123"), row("email_v2", "s@example.org"));
+        AndroidContactSnapshot a = person("Sam"), b = person(" sam ");
+        AndroidContactSnapshot c = person("C", row("email_v2", "S@example.org"), row("phone_v2", "123"));
+        AndroidContactSnapshot d = person("D", row("phone_v2", "123"));
+        assertEquals(Arrays.asList(c, d), candidates(before, book(a, c, b, d)));
+        assertEquals(Arrays.asList(b, a), candidates(before, book(b, a)));
+        assertTrue(candidates(person(""), book(person(""))).isEmpty());
+    }
+
+    @Test public void normalizedPhoneMatchesInternationalNumberButNeverBreaksTies() {
+        DataRowSnapshot local = row("phone_v2", "020 7946 0018");
+        local.data4 = "+442079460018";
+        AndroidContactSnapshot before = person("Old", local);
+        AndroidContactSnapshot international = person("New", row("phone_v2", "+44 20 7946 0018"));
+        AndroidContactSnapshot domestic = person("Other", row("phone_v2", "02079460018"));
+        assertSame(international, compare(book(before), book(international)).get(0).after);
+        assertEquals(1, recoverMissing(before, international).getDataRowCount());
+        assertEquals(1, recoverMissing(international, before).getDataRowCount());
+        AndroidContactsSnapshot newer = book(international, domestic);
+        assertEquals(Arrays.asList(international, domestic), candidates(before, newer));
+        assertEquals(Status.REVIEW, compare(book(before), newer).get(0).status);
+        assertEquals(Status.REVIEW, compare(newer, book(before)).get(0).status);
+        domestic.rawContacts.get(0).dataRows.get(0).data4 = "+12079460018";
+        assertEquals(Status.REVIEW, compare(book(before), book(domestic)).get(0).status);
+        domestic.rawContacts.get(0).dataRows.get(0).data4 = local.data4;
+        assertEquals(Status.REVIEW, compare(book(international), book(before, domestic)).get(0).status);
+    }
+
+    @Test public void invalidNormalizedPhoneCannotLinkUnrelatedContacts() {
+        DataRowSnapshot phone = row("phone_v2", "777");
+        AndroidContactSnapshot before = person("A", phone);
+        for (String invalid : new String[]{"12345678", "+0123456789", "+1234567890123456", "+1", "+44 1234"}) {
+            phone.data4 = invalid;
+            AndroidContactsSnapshot newer = book(person("B", row("phone_v2", invalid)));
+            assertTrue(candidates(before, newer).isEmpty());
+            assertEquals(Status.MISSING, compare(book(before), newer).get(0).status);
+        }
     }
 
     @Test public void sharedAndConflictingKeysNeverPickFirstOrLast() {
@@ -96,6 +139,7 @@ public class ContactComparisonTest {
         left.groupId = 5; right.groupId = 9;
         left.title = right.title = "Friends";
         old.addGroup(left); recent.addGroup(right);
+        assertEquals(Arrays.asList("Display name: A", "Photo", "Phone: +1 (234)", "Group: Friends"), describe(a, old));
         assertEquals(Status.UNCHANGED, compare(old, recent).get(0).status);
         right.title = "Work";
         b.rawContacts.get(0).displayPhoto[1]++;
@@ -119,7 +163,9 @@ public class ContactComparisonTest {
         assertEquals(3, rows.size());
         assertEquals(3, recoverMissing(old, recovered).getDataRowCount());
         assertEquals("Remember", rows.get(1).data1);
-        assertEquals(0, rows.get(1).dataId);
+        assertNotEquals(0, rows.get(1).dataId);
+        assertNotEquals(99, rows.get(1).dataId);
+        assertNotEquals(rows.get(1).dataId, rows.get(2).dataId);
         assertEquals(0, rows.get(1).isPrimary);
         assertEquals(7, rows.get(1).rawContactId);
         assertNull(rows.get(2).data14);
@@ -128,5 +174,26 @@ public class ContactComparisonTest {
         rows.get(0).data1 = "changed";
         assertEquals("123456", recent.rawContacts.get(0).dataRows.get(0).data1);
         assertEquals(1, recent.getDataRowCount());
+    }
+
+    @Test public void recoveryReservesIdsAcrossDestinationAndKeepsCorrectParent() {
+        AndroidContactSnapshot other = person("Other", row("note", "Other note"));
+        other.rawContacts.get(0).rawContactId = -1;
+        other.rawContacts.get(0).dataRows.get(0).dataId = -3;
+        AndroidContactSnapshot current = person("A", row("phone_v2", "123"));
+        current.rawContacts.get(0).accountType = "sync";
+        current.rawContacts.get(0).dataRows.get(0).dataId = -2;
+        AndroidContactSnapshot old = person("A", row("note", "Old note"), row("website", "example.org"));
+        AndroidContactSnapshot result = recoverMissing(old, current, book(current, other));
+        assertEquals(7, result.rawContacts.get(0).rawContactId);
+        assertEquals(-2, result.rawContacts.get(0).dataRows.get(0).dataId);
+        RawContactSnapshot local = result.rawContacts.get(1);
+        assertTrue(local.rawContactId < -3);
+        assertEquals(2, local.dataRows.size());
+        for (DataRowSnapshot row : local.dataRows) {
+            assertEquals(local.rawContactId, row.rawContactId);
+            assertTrue(row.dataId < -3);
+        }
+        assertNotEquals(local.dataRows.get(0).dataId, local.dataRows.get(1).dataId);
     }
 }
