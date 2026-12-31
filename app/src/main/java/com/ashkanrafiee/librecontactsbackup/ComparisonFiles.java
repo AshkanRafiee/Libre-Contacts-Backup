@@ -6,36 +6,53 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 
+import com.ashkanrafiee.librecontactsbackup.archive.BackupArchiveReader;
 import com.ashkanrafiee.librecontactsbackup.archive.BackupArchiveWriter;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactsSnapshotReader;
-import com.ashkanrafiee.librecontactsbackup.snapshot.SimContactsReader;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.function.Consumer;
 
 /** Worker-thread operations. Password arrays are consumed and cleared on return. */
 final class ComparisonFiles {
     private ComparisonFiles() {}
 
     static AndroidContactsSnapshot read(Context context, Uri source, char[] password) throws Exception {
+        return read(context, source, password, null);
+    }
+
+    static AndroidContactsSnapshot read(Context context, Uri source, char[] password,
+                                        Consumer<String> createdAt) throws Exception {
         try {
             if (source == null || !ContentResolver.SCHEME_CONTENT.equals(source.getScheme())) {
                 throw new IOException("Expected a backup document");
             }
-            return BackupManager.resolveSnapshot(BackupManager.openArchive(context, source,
-                    password == null ? null : new String(password), (message, current, total) -> {}));
+            BackupArchiveReader.ArchiveData archive = BackupManager.openArchive(context, source,
+                    password == null ? null : new String(password), (message, current, total) -> {});
+            AndroidContactsSnapshot snapshot = BackupManager.resolveSnapshot(archive);
+            if (createdAt != null) {
+                String date = archive.manifest == null ? null : archive.manifest.createdAt;
+                try {
+                    if (date != null) Instant.parse(date);
+                } catch (DateTimeParseException invalid) {
+                    date = null;
+                }
+                createdAt.accept(date);
+            }
+            return snapshot;
         } finally {
             if (password != null) Arrays.fill(password, '\0');
         }
     }
 
     static AndroidContactsSnapshot phone(Context context) {
-        AndroidContactsSnapshot snapshot = ContactsSnapshotReader.read(context);
-        snapshot.simContacts.addAll(SimContactsReader.readSimContacts(context.getContentResolver()).contacts);
-        return snapshot;
+        return ContactsSnapshotReader.read(context);
     }
 
     /** Destination must come directly from ACTION_CREATE_DOCUMENT. */
@@ -54,12 +71,12 @@ final class ComparisonFiles {
                     writeArchive(context, snapshot, password, out);
                 }
             }
-        } catch (Exception failure) {
+        } catch (Exception | OutOfMemoryError failure) {
             if (started) {
                 try {
                     DocumentsContract.deleteDocument(context.getContentResolver(), destination);
-                } catch (Exception cleanup) {
-                    failure.addSuppressed(cleanup);
+                } catch (Exception | OutOfMemoryError cleanup) {
+                    if (!(failure instanceof OutOfMemoryError)) failure.addSuppressed(cleanup);
                 }
             }
             throw failure;
