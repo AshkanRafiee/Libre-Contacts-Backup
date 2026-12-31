@@ -1,0 +1,9 @@
+<resources>
+    <string name="picker_title">选择联系人</string>
+    <string name="picker_search">姓名、电话号码或电子邮件地址</string>
+    <string name="picker_all">全选当前显示的联系人（%1$d）</string>
+    <string name="picker_empty">未找到联系人</string>
+    <string name="picker_loading">正在加载联系人…</string>
+    <string name="picker_unnamed">未命名的联系人</string>
+    <string name="picker_confirm">确认（%1$d）</string>
+</resources>

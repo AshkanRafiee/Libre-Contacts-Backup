@@ -1,0 +1,42 @@
+<resources>
+    <string name="compare_backups">Yedekleri karşılaştır</string>
+    <string name="compare_add">Yedek ekle</string>
+    <string name="compare_phone">Telefonla karşılaştır</string>
+    <string name="compare_live">Mevcut kişiler</string>
+    <string name="compare_intro">Değişiklikleri tarih sırasına göre görmek için yedek ekle. Listeden kaldırmak için yedeğe dokun. SIM kart rehberleri ayrı tutulur ve karşılaştırılmaz.</string>
+    <string name="compare_unknown">Tarih bilinmiyor</string>
+    <string name="compare_order">Tarihler eksik veya aynı. İlk yedek daha eski kabul edilerek gösterilen sıra kullanılsın mı?</string>
+    <string name="compare_history">Değişiklikleri gör</string>
+    <string name="compare_interval">%1$s\nile %2$s arası</string>
+    <string name="compare_summary">%1$d eksik · %2$d eklenen · %3$d değişen · %4$d incelenecek</string>
+    <string name="compare_pick">Kişileri tek tek seç</string>
+    <string name="compare_anyway">Yine de geri yükle</string>
+    <string name="compare_duplicates">%1$d kişi bu telefonda zaten kayıtlı olabilir. Geri yükleme, yinelenen kayıtlar oluşturabilir. Yalnızca eksik kişileri mi incelemek istersin, yoksa seçilenlerin tümünü mü geri yüklemek istersin?</string>
+    <string name="compare_only_missing">Eksikleri incele</string>
+    <string name="compare_unchecked">Mevcut kişiler kontrol edilemedi. Geri yükleme, yinelenen kayıtlar oluşturabilir.</string>
+    <string name="compare_password">En az 8 karakterli bir parola seç. Bu parola yalnızca bu yeni dosya için geçerli. Parolayı güvenli bir yerde sakla.</string>
+    <string name="compare_failed">İşlem tamamlanamadı. Dosyayı, izinleri ve kullanılabilir alanı kontrol et.</string>
+    <string name="compare_memory">Yeterli bellek yok. Daha az sayıda veya daha küçük yedeklerle dene.</string>
+    <string name="compare_permission">Bu işlem için kişilere erişim izni gerekiyor.</string>
+    <string name="compare_same">Bu yedek zaten listede.</string>
+    <string name="compare_wait">Kişiler kontrol ediliyor…</string>
+    <string name="compare_save">Birleştirilmiş yedeği kaydet</string>
+    <string name="compare_saved">Birleştirilmiş yedek kaydedildi.</string>
+    <string name="compare_saving">Birleştirilmiş yedek kaydediliyor…</string>
+    <string name="compare_save_note">Yeni yedek korunacak ve eski yedekten seçilen %1$d kişi ayrı kayıtlar olarak eklenecek. Bu işlem yinelenen kayıtlar oluşturabilir. Orijinal dosyalar değişmeyecek.</string>
+    <string name="compare_encrypt">Şifrele</string>
+    <string name="compare_plain">Şifrelemeden kaydet</string>
+    <string name="compare_review">Güvenilir bir eşleşme bulunamadı. Ayrı bir kopya eklemeden önce daha yeni kişi kayıtlarını kontrol et.</string>
+    <string name="compare_before">Eski yedek</string>
+    <string name="compare_after">Daha yeni kişi kayıtları</string>
+    <string name="compare_fields">Alanları kurtar</string>
+    <string name="compare_copy">Bir kopyasını geri yükle</string>
+    <string name="compare_empty">Bu görünümde kişi yok</string>
+    <string name="compare_select">Kişileri seç</string>
+    <string name="compare_merge_fields">Yeni kayıt korunup eksik bilgiler eski kayıttan eklensin mi? Mevcut adlar, fotoğraflar ve değerler korunur. Gruplar ve uygulama bağlantıları kopyalanmaz.</string>
+    <string name="compare_remove">Bu yedek karşılaştırmadan kaldırılsın mı?</string>
+    <string name="compare_status">%1$s (%2$d)</string>
+    <string-array name="compare_categories">
+        <item>Eksik</item><item>Eklenen</item><item>Değişen</item><item>Değişmeyen</item><item>İncelenecek</item>
+    </string-array>
+</resources>

@@ -1,0 +1,42 @@
+<resources>
+    <string name="compare_backups">比较备份</string>
+    <string name="compare_add">添加备份</string>
+    <string name="compare_phone">与手机中的联系人比较</string>
+    <string name="compare_live">当前联系人</string>
+    <string name="compare_intro">添加备份，按日期顺序查看变化。点按备份即可将其移出列表。SIM 卡通讯录单独存储，不参与比较。</string>
+    <string name="compare_unknown">日期未知</string>
+    <string name="compare_order">日期缺失或相同。是否按显示顺序比较，将第一份备份视为较早的备份？</string>
+    <string name="compare_history">查看变化</string>
+    <string name="compare_interval">%1$s\n至 %2$s</string>
+    <string name="compare_summary">缺失 %1$d 人 · 新增 %2$d 人 · 已修改 %3$d 人 · 待核对 %4$d 人</string>
+    <string name="compare_pick">逐个选择联系人</string>
+    <string name="compare_anyway">仍要恢复</string>
+    <string name="compare_duplicates">手机中可能已有 %1$d 位联系人。恢复后可能出现重复项。要仅核对缺失的联系人，还是恢复所有选中的联系人？</string>
+    <string name="compare_only_missing">核对缺失的联系人</string>
+    <string name="compare_unchecked">无法检查当前联系人。恢复后可能出现重复项。</string>
+    <string name="compare_password">请设置至少 8 个字符的密码。此密码仅用于这个新文件，请妥善保管。</string>
+    <string name="compare_failed">无法完成此操作。请检查文件、权限和可用空间。</string>
+    <string name="compare_memory">内存不足。请尝试减少备份数量或选择较小的备份。</string>
+    <string name="compare_permission">此操作需要通讯录权限。</string>
+    <string name="compare_same">此备份已在列表中。</string>
+    <string name="compare_wait">正在检查联系人…</string>
+    <string name="compare_save">保存合并后的备份</string>
+    <string name="compare_saved">已保存合并后的备份。</string>
+    <string name="compare_saving">正在保存合并后的备份…</string>
+    <string name="compare_save_note">将保留较新的备份，并将旧备份中选定的 %1$d 位联系人添加为独立条目。这可能会产生重复项。原文件保持不变。</string>
+    <string name="compare_encrypt">加密</string>
+    <string name="compare_plain">不加密保存</string>
+    <string name="compare_review">未找到可靠的匹配项。添加独立副本前，请先核对较新的联系人。</string>
+    <string name="compare_before">较早的备份</string>
+    <string name="compare_after">较新的联系人</string>
+    <string name="compare_fields">恢复字段</string>
+    <string name="compare_copy">恢复副本</string>
+    <string name="compare_empty">此视图中没有联系人</string>
+    <string name="compare_select">选择联系人</string>
+    <string name="compare_merge_fields">是否保留较新的记录，并从旧记录中补充缺失的信息？现有姓名、照片和字段值将保留。不会复制群组和应用关联。</string>
+    <string name="compare_remove">是否将此备份移出比较列表？</string>
+    <string name="compare_status">%1$s（%2$d）</string>
+    <string-array name="compare_categories">
+        <item>缺失</item><item>新增</item><item>已修改</item><item>未变化</item><item>待核对</item>
+    </string-array>
+</resources>

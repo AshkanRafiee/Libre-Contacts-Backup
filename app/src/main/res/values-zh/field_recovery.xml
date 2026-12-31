@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">选择缺失的电话号码或电子邮件地址</string>
+    <string name="field_recovery_unavailable">只能为单个本地联系人补充缺失的电话号码和电子邮件地址。不支持已关联的联系人或账号中的联系人。</string>
+    <string name="field_recovery_permission">请允许读取和编辑联系人，然后重新打开此选项。</string>
+    <string name="field_recovery_review">核对</string>
+    <string name="field_recovery_add">添加到联系人</string>
+    <string name="field_recovery_confirm">是否将以下信息添加到本地联系人“%1$s”？新增信息将标记为“其他”。现有字段将保留。\n%2$s</string>
+    <string name="field_recovery_done">已添加字段。再次比较即可查看变化。</string>
+    <string name="field_recovery_failed">无法确认更改。请检查通讯录权限后再次比较。</string>
+</resources>

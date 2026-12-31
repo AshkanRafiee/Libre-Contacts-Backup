@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">Eksik telefon numaralarını veya e-posta adreslerini seç</string>
+    <string name="field_recovery_unavailable">Tek bir yerel kişiye yalnızca eksik telefon numaraları ve e-posta adresleri eklenebilir. Bağlantılı kişiler ve hesaplarda kayıtlı kişiler desteklenmez.</string>
+    <string name="field_recovery_permission">Kişileri okuma ve düzenleme izni ver, ardından bu seçeneği tekrar aç.</string>
+    <string name="field_recovery_review">İncele</string>
+    <string name="field_recovery_add">Kişiye ekle</string>
+    <string name="field_recovery_confirm">Bu bilgiler “%1$s” adlı yerel kişiye eklensin mi? Eklenen bilgiler “Diğer” olarak etiketlenecek. Mevcut alanlar korunacak.\n%2$s</string>
+    <string name="field_recovery_done">Alanlar eklendi. Değişiklikleri görmek için tekrar karşılaştır.</string>
+    <string name="field_recovery_failed">Değişiklikler doğrulanamadı. Kişi izinlerini kontrol et ve tekrar karşılaştır.</string>
+</resources>

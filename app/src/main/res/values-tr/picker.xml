@@ -1,0 +1,9 @@
+<resources>
+    <string name="picker_title">Kişileri seç</string>
+    <string name="picker_search">Ad, telefon veya e-posta</string>
+    <string name="picker_all">Gösterilenlerin tümünü seç (%1$d)</string>
+    <string name="picker_empty">Kişi bulunamadı</string>
+    <string name="picker_loading">Kişiler yükleniyor…</string>
+    <string name="picker_unnamed">Adsız kişi</string>
+    <string name="picker_confirm">Onayla (%1$d)</string>
+</resources>
