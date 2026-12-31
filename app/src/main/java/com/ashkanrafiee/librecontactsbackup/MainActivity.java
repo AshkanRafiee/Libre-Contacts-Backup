@@ -29,6 +29,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactsSnapshotReader;
+import com.ashkanrafiee.librecontactsbackup.snapshot.PhoneIdentity;
 import com.ashkanrafiee.librecontactsbackup.snapshot.SnapshotSelection;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalysis;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalyzer;
@@ -1247,7 +1248,7 @@ public class MainActivity extends Activity {
         comparison.work(() -> {
             List<AndroidContactSnapshot> missing;
             try {
-                missing = ContactComparison.missingFromPhone(snapshot, ContactsSnapshotReader.readIdentities(this));
+                missing = ContactComparison.missingFromPhone(snapshot, ContactsSnapshotReader.readIdentities(this), PhoneIdentity.country(this));
             } catch (Exception | OutOfMemoryError unavailable) {
                 return () -> track(new AlertDialog.Builder(this).setMessage(R.string.compare_unchecked)
                         .setNegativeButton(android.R.string.cancel, null)

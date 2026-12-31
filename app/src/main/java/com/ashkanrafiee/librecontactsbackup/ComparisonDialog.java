@@ -18,6 +18,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Entry;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Status;
 import com.ashkanrafiee.librecontactsbackup.snapshot.SnapshotSelection;
+import com.ashkanrafiee.librecontactsbackup.snapshot.PhoneIdentity;
 
 import java.text.DateFormat;
 import java.time.Instant;
@@ -280,10 +281,11 @@ final class ComparisonDialog {
         work(() -> {
             if (files.size() == 2) return results(files.get(0), files.get(1));
             String[] intervals = new String[files.size() - 1];
+            String iso = PhoneIdentity.country(a);
             for (int i = 0; i < intervals.length; i++) {
                 Source first = files.get(i), next = files.get(i + 1);
                 int[] counts = new int[Status.values().length];
-                for (Entry e : ContactComparison.compare(first.data, next.data)) counts[e.status.ordinal()]++;
+                for (Entry e : ContactComparison.compare(first.data, next.data, iso)) counts[e.status.ordinal()]++;
                 intervals[i] = a.getString(R.string.compare_interval, first.title(a), next.title(a)) + "\n"
                         + a.getString(R.string.compare_summary, counts[Status.MISSING.ordinal()], counts[Status.ADDED.ordinal()],
                         counts[Status.MODIFIED.ordinal()], counts[Status.REVIEW.ordinal()]);
@@ -324,7 +326,7 @@ final class ComparisonDialog {
             merged.simContacts.subList(base.data.simContacts.size(), merged.simContacts.size()).clear();
             if (recover != null) {
                 int index = base.data.contacts.indexOf(recover.after);
-                merged.contacts.set(index, ContactComparison.recoverMissing(recover.before, recover.after, merged));
+                merged.contacts.set(index, ContactComparison.recoverMissing(recover.before, recover.after, merged, PhoneIdentity.country(a)));
             }
             return () -> {
                 session.output = merged;

@@ -15,6 +15,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Entry;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Status;
+import com.ashkanrafiee.librecontactsbackup.snapshot.PhoneIdentity;
 
 import java.util.*;
 
@@ -26,7 +27,9 @@ final class ComparisonResults extends BaseAdapter {
     private final List<Entry> changes;
     private final List<Entry> shown = new ArrayList<>();
     private final Map<AndroidContactSnapshot, ContactPicker.Entry> labels = new HashMap<>();
+    private final Set<AndroidContactSnapshot> matched = new HashSet<>();
     private final String[] categories;
+    private final String iso;
     private final int[] counts = new int[Status.values().length];
     private Status category = Status.MISSING;
     private Button select;
@@ -37,12 +40,14 @@ final class ComparisonResults extends BaseAdapter {
         this.parent = parent;
         this.older = older;
         this.newer = newer;
-        changes = ContactComparison.compare(older.data, newer.data);
+        iso = PhoneIdentity.country(a);
+        changes = ContactComparison.compare(older.data, newer.data, iso);
         String unnamed = a.getString(R.string.picker_unnamed);
         for (Entry e : changes) {
             counts[e.status.ordinal()]++;
-            if (e.before != null) labels.put(e.before, new ContactPicker.Entry(e.before, unnamed));
-            if (e.after != null) labels.put(e.after, new ContactPicker.Entry(e.after, unnamed));
+            if (e.before != null) labels.put(e.before, new ContactPicker.Entry(e.before, unnamed, iso));
+            if (e.after != null) labels.put(e.after, new ContactPicker.Entry(e.after, unnamed, iso));
+            if (e.before != null && e.after != null) matched.add(e.after);
         }
         categories = a.getResources().getStringArray(R.array.compare_categories);
         for (int i = 0; i < counts.length; i++) {
@@ -140,17 +145,32 @@ final class ComparisonResults extends BaseAdapter {
     private void update(String query) {
         parent.remember(category, query);
         String text = query.trim().toLowerCase(Locale.ROOT);
+        String digits = PhoneIdentity.search(text);
+        String international = PhoneIdentity.of(text, null, iso).international;
         shown.clear();
         for (Entry e : changes) {
-            if (e.status == category && (text.isEmpty() || matches(e.before, text) || matches(e.after, text))) shown.add(e);
+            if (e.status == category && (text.isEmpty() || matches(e.before, text, digits, international)
+                    || matches(e.after, text, digits, international))) shown.add(e);
         }
         select.setEnabled(!shown.isEmpty() && category != Status.UNCHANGED && (category != Status.ADDED || newer.uri != null));
         select.setAlpha(select.isEnabled() ? 1f : .45f);
         notifyDataSetChanged();
     }
 
-    private boolean matches(AndroidContactSnapshot contact, String text) {
-        return contact != null && labels.get(contact).search.contains(text);
+    private boolean matches(AndroidContactSnapshot contact, String text, String digits, String international) {
+        ContactPicker.Entry entry = labels.get(contact);
+        return entry != null && ContactPicker.matches(entry.search, text, digits, international);
+    }
+
+    private int reason(Entry e) {
+        switch (e.reason) {
+            case PHONE: return R.string.compare_reason_phone;
+            case EMAIL: return R.string.compare_reason_email;
+            case SOURCE: return R.string.compare_reason_source;
+            case NAME: return R.string.compare_reason_name;
+            case CONFLICT: return R.string.compare_reason_conflict;
+            default: return R.string.compare_reason_multiple;
+        }
     }
 
     @Override public int getCount() { return shown.size(); }
@@ -160,22 +180,24 @@ final class ComparisonResults extends BaseAdapter {
         TextView row = recycled == null ? a.label("", 16, a.resColor(R.color.text_primary)) : (TextView) recycled;
         row.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
         row.setMinimumHeight(a.dp(52));
-        row.setMaxLines(3);
         Entry e = getItem(position);
-        row.setText(ContactPicker.styledLabel(a, labels.get(e.before == null ? e.after : e.before).label));
+        row.setMaxLines(e.reason == null ? 3 : 6);
+        String label = labels.get(e.before == null ? e.after : e.before).label;
+        if (e.reason != null) label += "\n" + a.getString(reason(e));
+        row.setText(ContactPicker.styledLabel(a, label));
         return row;
     }
 
     private void details(Entry e) {
         if (e.status == Status.REVIEW) {
             parent.work(() -> {
-                List<AndroidContactSnapshot> candidates = ContactComparison.candidates(e.before, newer.data);
+                List<AndroidContactSnapshot> candidates = ContactComparison.candidates(e.before, newer.data, iso, matched);
                 String[] titles = new String[candidates.size()];
                 for (int i = 0; i < titles.length; i++) {
                     AndroidContactSnapshot candidate = candidates.get(i);
-                    titles[i] = new ContactPicker.Entry(candidate, a.getString(R.string.picker_unnamed)).label;
+                    titles[i] = new ContactPicker.Entry(candidate, a.getString(R.string.picker_unnamed), iso).label;
                 }
-                return () -> a.track(new AlertDialog.Builder(a).setTitle(R.string.compare_review)
+                return () -> a.track(new AlertDialog.Builder(a).setTitle(reason(e))
                         .setItems(titles, (d, i) -> review(e.before, candidates.get(i)))
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.compare_copy, (d, w) -> restore(older, Collections.singletonList(e.before))).show());
@@ -221,7 +243,7 @@ final class ComparisonResults extends BaseAdapter {
         text.setSpan(new StyleSpan(Typeface.BOLD), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new ForegroundColorSpan(a.resColor(before ? R.color.amber : R.color.good)), start,
                 text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        String label = labels.computeIfAbsent(contact, c -> new ContactPicker.Entry(c, a.getString(R.string.picker_unnamed))).label;
+        String label = labels.computeIfAbsent(contact, c -> new ContactPicker.Entry(c, a.getString(R.string.picker_unnamed), iso)).label;
         String name = label.split("\n", 2)[0];
         text.append('\n').append(ContactPicker.styledLabel(a, fields.isEmpty() ? label : name)).append('\n');
         String prefix = category == Status.MODIFIED ? (before ? "−  " : "+  ") : "•  ";
