@@ -28,7 +28,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 final class ContactPicker extends BaseAdapter {
-    private static final class Entry {
+    static final class Entry {
         final AndroidContactSnapshot contact;
         final String label, search;
         boolean checked;

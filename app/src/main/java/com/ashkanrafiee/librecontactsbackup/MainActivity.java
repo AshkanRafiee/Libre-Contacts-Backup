@@ -26,6 +26,9 @@ import com.ashkanrafiee.librecontactsbackup.archive.BackupArchiveReader;
 import com.ashkanrafiee.librecontactsbackup.archive.ContactsSnapshotRestorer;
 import com.ashkanrafiee.librecontactsbackup.retention.RetentionPolicy;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
+import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
+import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison;
+import com.ashkanrafiee.librecontactsbackup.snapshot.SnapshotSelection;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalysis;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalyzer;
 import com.ashkanrafiee.librecontactsbackup.snapshot.RestoreCategory;
@@ -54,6 +57,7 @@ public class MainActivity extends Activity {
     private static ContactOperation activeOperation;
     private static WeakReference<MainActivity> resumed = new WeakReference<>(null);
     Uri pendingRestoreUri;
+    final ComparisonDialog comparison = new ComparisonDialog(this);
 
     int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + .5f); }
     int resColor(int id) { return getResources().getColor(id); }
@@ -92,6 +96,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 20);
         build();
+        comparison.resume(getLastNonConfigurationInstance());
         String action = getIntent() != null ? getIntent().getStringExtra("notification_action") : null;
         if (action != null) getIntent().removeExtra("notification_action");
         if (action != null && !action.isEmpty()) triggerNotificationAction(action);
@@ -269,7 +274,8 @@ public class MainActivity extends Activity {
         LinearLayout restore = column();
         styleDashboardCard(restore);
         restoreButton = dashboardButton(R.id.dashboard_restore, R.string.restore_button, surface, v -> chooseFile());
-        restore.addView(restoreButton, margins(0, 0, 0, 0));
+        Button compare = dashboardButton(R.id.dashboard_compare, R.string.compare_backups, surface, v -> comparison.open());
+        restore.addView(pairedActions(restoreButton, compare), margins(0, 0, 0, 0));
         restoreStatus = label(getString(R.string.restore_status_none), 12, resColor(R.color.subtitle));
         restoreStatus.setGravity(Gravity.CENTER);
         if (compact) restoreStatus.setVisibility(View.GONE);
@@ -574,7 +580,10 @@ public class MainActivity extends Activity {
     }
     @Override protected void onPause() { super.onPause(); if (resumed.get() == this) resumed = new WeakReference<>(null); }
 
+    @Override public Object onRetainNonConfigurationInstance() { return comparison.retain(); }
+
     @Override protected void onDestroy() {
+        comparison.close();
         hideRestoreProgress();
         super.onDestroy();
     }
@@ -908,7 +917,9 @@ public class MainActivity extends Activity {
     }
     @SuppressLint("WrongConstant") // data.getFlags() is masked to exactly the two accepted persistable flags below
     @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data); if (result != RESULT_OK || data == null) { if (request == FOLDER) { pendingBackup = false; pendingScheduleMode = 0; pendingNotificationActions = null; } return; } Uri uri = data.getData();
+        super.onActivityResult(request, result, data);
+        if (comparison.result(request, result == RESULT_OK && data != null ? data.getData() : null)) return;
+        if (result != RESULT_OK || data == null) { if (request == FOLDER) { pendingBackup = false; pendingScheduleMode = 0; pendingNotificationActions = null; } return; } Uri uri = data.getData();
         try { if (request == MANUAL_CSV || request == MANUAL_VCF) { String format = request == MANUAL_CSV ? "csv" : "vcf"; new Thread(() -> { try { BackupManager.writeManualExport(this, uri, format); } catch (Exception e) { notice(this, getString(R.string.notice_export_failed_title), e.getMessage()); } }).start(); }
             else if (request == FOLDER) { getContentResolver().takePersistableUriPermission(uri, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)); BackupManager.prefs(this).edit().putString("folder", uri.toString()).apply(); load(); if (pendingBackup) { pendingBackup = false; backup(); } else if (pendingScheduleMode > 0) { int mode = pendingScheduleMode; pendingScheduleMode = 0; if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) { pendingScheduleMode = mode; requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 24); } else beginSchedule(mode); } else if (pendingNotificationActions != null) { String remaining = pendingNotificationActions; pendingNotificationActions = null; triggerNotificationAction(remaining); } }
             else {
@@ -929,7 +940,33 @@ public class MainActivity extends Activity {
             }
         } catch (Exception e) { notice(this, getString(R.string.notice_open_failed_title), e.getMessage()); }
     }
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { super.onRequestPermissionsResult(request, permissions, results); if (request == 21) { boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED; boolean resume = pendingBackup; pendingBackup = false; if (granted && resume) backup(); } else if (request == 22) { boolean granted = results.length > 0; for (int r : results) if (r != PackageManager.PERMISSION_GRANTED) granted = false; Uri uri = pendingRestoreUri; pendingRestoreUri = null; if (granted && uri != null) restoreSelected(uri); } else if (request == 23 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED && pendingManualFormat != null) { String format = pendingManualFormat; pendingManualFormat = null; launchManualExport(format); } else if (request == 24) { int mode = pendingScheduleMode; pendingScheduleMode = 0; boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED; if (granted && mode > 0) beginSchedule(mode); } else if (request == 25) { if (pendingNotificationActions != null) { String remaining = pendingNotificationActions; pendingNotificationActions = null; triggerNotificationAction(remaining); } } }
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (comparison.permissionResult(request)) return;
+        boolean granted = results.length > 0;
+        for (int r : results) if (r != PackageManager.PERMISSION_GRANTED) granted = false;
+        if (request == 21) {
+            boolean resume = pendingBackup;
+            pendingBackup = false;
+            if (granted && resume) backup();
+        } else if (request == 22) {
+            Uri uri = pendingRestoreUri;
+            pendingRestoreUri = null;
+            if (granted && uri != null) restoreSelected(uri);
+        } else if (request == 23 && granted && pendingManualFormat != null) {
+            String format = pendingManualFormat;
+            pendingManualFormat = null;
+            launchManualExport(format);
+        } else if (request == 24) {
+            int mode = pendingScheduleMode;
+            pendingScheduleMode = 0;
+            if (mode > 0 && granted) beginSchedule(mode);
+        } else if (request == 25 && pendingNotificationActions != null) {
+            String remaining = pendingNotificationActions;
+            pendingNotificationActions = null;
+            triggerNotificationAction(remaining);
+        }
+    }
     void configureEncryption(boolean enabled) {
         if (!enabled) {
             boolean hadPassword = BackupManager.prefs(this).getBoolean("encrypted", false);
@@ -962,6 +999,9 @@ public class MainActivity extends Activity {
     }
     interface PasswordAction { void run(String password); }
     void passwordDialog(String title, boolean confirm, PasswordAction action) {
+        passwordDialog(title, confirm, action, false);
+    }
+    void passwordDialog(String title, boolean confirm, PasswordAction action, boolean comparing) {
         LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(24), dp(8), dp(24), 0);
         EditText first = new EditText(this); first.setHint(getString(R.string.password_hint)); first.setSingleLine(true); first.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); form.addView(first, new LinearLayout.LayoutParams(-1, dp(54)));
         EditText second = null; if (confirm) { second = new EditText(this); second.setHint(getString(R.string.password_repeat_hint)); second.setSingleLine(true); second.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); form.addView(second, new LinearLayout.LayoutParams(-1, dp(54))); }
@@ -971,10 +1011,10 @@ public class MainActivity extends Activity {
         // OnCancelListener alone never fires for it — only for back-press/outside-touch.
         // Relying on just one of the two left the switch visibly ON with no password
         // ever saved whenever the user tapped Cancel explicitly.
-        Runnable revertSwitchIfConfirm = () -> { if (confirm) revertEncryptionSwitch(false); };
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setMessage(confirm ? getString(R.string.password_message_set) : getString(R.string.password_message_unlock)).setView(form)
+        Runnable revertSwitchIfConfirm = () -> { if (confirm && !comparing) revertEncryptionSwitch(false); };
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setMessage(confirm ? getString(comparing ? R.string.compare_password : R.string.password_message_set) : getString(R.string.password_message_unlock)).setView(form)
                 .setNegativeButton(getString(R.string.action_cancel), (dialogInterface, which) -> revertSwitchIfConfirm.run())
-                .setPositiveButton(confirm ? getString(R.string.action_enable) : getString(R.string.action_restore), null).create();
+                .setPositiveButton(comparing ? android.R.string.ok : confirm ? R.string.action_enable : R.string.action_restore, null).create();
         dialog.setOnCancelListener(ignored -> revertSwitchIfConfirm.run());
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { String password = first.getText().toString(); if (password.length() < 8 || (repeated != null && !password.equals(repeated.getText().toString()))) { first.setError(repeated == null ? getString(R.string.password_error_length) : getString(R.string.password_error_mismatch)); return; } dialog.dismiss(); action.run(password); })); dialog.show();
     }
@@ -1088,6 +1128,16 @@ public class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
 
+        Dialog dialog = new Dialog(this);
+        if (!snapshot.contacts.isEmpty()) {
+            Button pick = button(getString(R.string.compare_pick), resColor(R.color.button_surface));
+            pick.setMinimumHeight(dp(48));
+            pick.setOnClickListener(v -> ContactPicker.show(this, snapshot, contacts -> {
+                dialog.dismiss();
+                reviewSelection(snapshot, contacts);
+            }));
+            content.addView(pick, margins(0, 0, 0, 8));
+        }
         LinkedHashMap<RestoreCategory, CheckBox> boxes = new LinkedHashMap<>();
         final int simCount = analysis.countFor(RestoreCategory.SIM_CONTACTS);
         // Recommended categories first, then the SIM section, then the
@@ -1114,7 +1164,6 @@ public class MainActivity extends Activity {
         buttons.addView(restore, restoreParams);
         panel.addView(buttons, margins(0, 14, 0, 0));
 
-        Dialog dialog = new Dialog(this);
         dialog.setContentView(panel);
         dialog.setCancelable(true);
         Window window = dialog.getWindow();
@@ -1138,9 +1187,49 @@ public class MainActivity extends Activity {
                 targetSubId = simSection.resolveTarget(destination);
             }
             dialog.dismiss();
-            performRestore(snapshot, RestoreOptions.of(selected), destination, targetSubId);
+            checkDuplicates(snapshot, RestoreOptions.of(selected), destination, targetSubId);
         });
         dialog.show();
+    }
+
+    void reviewSelection(AndroidContactsSnapshot source, List<AndroidContactSnapshot> contacts) {
+        comparison.work(() -> {
+            AndroidContactsSnapshot subset = SnapshotSelection.select(source, contacts);
+            subset.simContacts.clear();
+            BackupAnalysis analysis = BackupAnalyzer.analyze(subset);
+            List<Integer> cards = SimContactsReader.activeAdnSubscriptionIds(getContentResolver());
+            return () -> showRestoreSelectionDialog(subset, analysis, cards);
+        });
+    }
+
+    private void checkDuplicates(AndroidContactsSnapshot snapshot, RestoreOptions options,
+                                 SimRestoreDestination destination, int targetSubId) {
+        Runnable restoreAll = () -> performRestore(snapshot, options, destination, targetSubId);
+        if (snapshot.contacts.isEmpty()) { restoreAll.run(); return; }
+        comparison.work(() -> {
+            List<AndroidContactSnapshot> missing = new ArrayList<>();
+            try {
+                AndroidContactsSnapshot phone = ComparisonFiles.phone(this);
+                for (ContactComparison.Entry entry : ContactComparison.compare(snapshot, phone)) {
+                    if (entry.status == ContactComparison.Status.MISSING) missing.add(entry.before);
+                }
+            } catch (Exception unavailable) {
+                return () -> new AlertDialog.Builder(this).setMessage(R.string.compare_unchecked)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.compare_anyway, (d, w) -> restoreAll.run()).show();
+            }
+            int matches = snapshot.contacts.size() - missing.size();
+            if (matches == 0) return restoreAll;
+            return () -> {
+                AlertDialog.Builder prompt = new AlertDialog.Builder(this)
+                        .setMessage(getString(R.string.compare_duplicates, matches))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNeutralButton(R.string.compare_anyway, (d, w) -> restoreAll.run());
+                if (!missing.isEmpty()) prompt.setPositiveButton(R.string.compare_only_missing,
+                        (d, w) -> reviewSelection(snapshot, missing));
+                prompt.show();
+            };
+        });
     }
 
     private void addCategoryRow(LinearLayout content, LinkedHashMap<RestoreCategory, CheckBox> boxes,
