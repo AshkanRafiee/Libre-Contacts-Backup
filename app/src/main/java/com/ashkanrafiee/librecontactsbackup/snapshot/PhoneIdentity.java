@@ -95,7 +95,8 @@ public final class PhoneIdentity {
             int digit = Character.digit(c, 10);
             if (digit >= 0) result.append((char) ('0' + digit));
             else if (!digitsOnly && !Character.isWhitespace(c) && !Character.isSpaceChar(c)
-                    && "().-".indexOf(c) < 0) result.appendCodePoint(c == '＋' ? '+' : c);
+                    && Character.getType(c) != Character.DASH_PUNCTUATION
+                    && "().（）".indexOf(c) < 0) result.appendCodePoint(c == '＋' ? '+' : c);
         }
         return result.toString();
     }

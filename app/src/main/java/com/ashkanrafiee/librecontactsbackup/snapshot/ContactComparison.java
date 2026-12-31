@@ -14,24 +14,31 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** Compares aggregate contacts without relying on device-local provider IDs. */
 public final class ContactComparison {
     private ContactComparison() {}
 
     public enum Status { MISSING, ADDED, MODIFIED, UNCHANGED, REVIEW }
+    public enum Reason { PHONE, EMAIL, SOURCE, NAME, CONFLICT, MULTIPLE }
 
     public static final class Entry {
         public final AndroidContactSnapshot before, after;
         public final Status status;
+        public final Reason reason;
         public final List<String> removed, added;
 
         private Entry(AndroidContactSnapshot before, AndroidContactSnapshot after, Status status,
-                      List<String> removed, List<String> added) {
+                       List<String> removed, List<String> added) {
+            this(before, after, status, removed, added, null);
+        }
+
+        private Entry(AndroidContactSnapshot before, AndroidContactSnapshot after, Status status,
+                      List<String> removed, List<String> added, Reason reason) {
             this.before = before;
             this.after = after;
             this.status = status;
+            this.reason = reason;
             this.removed = removed;
             this.added = added;
         }
@@ -42,38 +49,34 @@ public final class ContactComparison {
     private static final String NAME = MIME + "name", PHOTO = MIME + "photo";
     private static final String GROUP = MIME + "group_membership";
     private static final AndroidContactSnapshot AMBIGUOUS = new AndroidContactSnapshot();
-    private static final Pattern E164 = Pattern.compile("\\+[1-9][0-9]{1,14}");
 
     private static String text(String value) { return value == null ? "" : value.trim(); }
 
     private static String value(DataRowSnapshot row) {
         String s = text(row.data1);
         if (EMAIL.equals(row.mimeType)) return s.toLowerCase(Locale.ROOT);
-        if (PHONE.equals(row.mimeType)) return s.replaceAll("[\\s().-]", "");
         return s;
     }
 
-    private static String normalizedPhone(DataRowSnapshot row) {
-        String number = text(row.data4);
-        return E164.matcher(number).matches() ? number : "";
+    private static PhoneIdentity phone(DataRowSnapshot row, String iso) {
+        return PhoneIdentity.of(row.data1, row.data4, iso);
     }
 
-    private static Set<List<String>> identities(AndroidContactSnapshot contact) {
+    private static Set<List<String>> identities(AndroidContactSnapshot contact, String iso) {
         Set<List<String>> keys = new HashSet<>();
         for (RawContactSnapshot raw : contact.rawContacts) {
             if (!text(raw.sourceId).isEmpty() && !text(raw.accountName).isEmpty()
                     && !text(raw.accountType).isEmpty()) {
-                keys.add(Arrays.asList("source", raw.accountType, raw.accountName, raw.dataSet, raw.sourceId));
+                keys.add(Arrays.asList("source", raw.accountType, raw.accountName, text(raw.dataSet), raw.sourceId));
             }
             for (DataRowSnapshot row : raw.dataRows) {
                 if (PHONE.equals(row.mimeType)) {
-                    String normalized = normalizedPhone(row);
-                    if (!normalized.isEmpty()) keys.add(Arrays.asList(PHONE, normalized));
-                }
-                String v = value(row);
-                if ((PHONE.equals(row.mimeType) && v.matches("\\+?[0-9]+"))
-                        || (EMAIL.equals(row.mimeType) && v.matches("[^@\\s]+@[^@\\s]+"))) {
-                    keys.add(Arrays.asList(row.mimeType, v));
+                    PhoneIdentity number = phone(row, iso);
+                    if (!number.ordinary) continue;
+                    if (!number.local.isEmpty()) keys.add(Arrays.asList(PHONE, number.local));
+                    if (!number.international.isEmpty()) keys.add(Arrays.asList(PHONE, number.international));
+                } else if (EMAIL.equals(row.mimeType) && value(row).matches("[^@\\s]+@[^@\\s]+")) {
+                    keys.add(Arrays.asList(EMAIL, value(row)));
                 }
             }
         }
@@ -82,17 +85,26 @@ public final class ContactComparison {
 
     /** Resolve review details only when opened, preserving newer snapshot order. */
     public static List<AndroidContactSnapshot> candidates(AndroidContactSnapshot before, AndroidContactsSnapshot newer) {
-        Set<List<String>> keys = identities(before);
+        return candidates(before, newer, "");
+    }
+
+    public static List<AndroidContactSnapshot> candidates(AndroidContactSnapshot before, AndroidContactsSnapshot newer, String iso) {
+        return candidates(before, newer, iso, Collections.emptySet());
+    }
+
+    public static List<AndroidContactSnapshot> candidates(AndroidContactSnapshot before, AndroidContactsSnapshot newer,
+                                                          String iso, Set<AndroidContactSnapshot> consumed) {
+        Set<List<String>> keys = identities(before, iso);
         List<AndroidContactSnapshot> matches = new ArrayList<>();
         if (!keys.isEmpty()) {
             for (AndroidContactSnapshot contact : newer.contacts) {
-                if (!Collections.disjoint(keys, identities(contact))) matches.add(contact);
+                if (!consumed.contains(contact) && !Collections.disjoint(keys, identities(contact, iso))) matches.add(contact);
             }
         }
         String name = text(before.displayName);
         if (matches.isEmpty() && !name.isEmpty()) {
             for (AndroidContactSnapshot contact : newer.contacts) {
-                if (name.equalsIgnoreCase(text(contact.displayName))) matches.add(contact);
+                if (!consumed.contains(contact) && name.equalsIgnoreCase(text(contact.displayName))) matches.add(contact);
             }
         }
         return matches;
@@ -107,25 +119,34 @@ public final class ContactComparison {
     }
 
     public static List<String> describe(AndroidContactSnapshot contact, AndroidContactsSnapshot source) {
-        return new ArrayList<>(fields(contact, groupTitles(source)).values());
+        return new ArrayList<>(fields(contact, groupTitles(source), "", Collections.emptyMap()).values());
     }
 
     private static final class Index {
         final Map<List<String>, AndroidContactSnapshot> owners = new HashMap<>();
         final Map<String, String> groups;
 
-        Index(AndroidContactsSnapshot snapshot) {
+        final String iso;
+        Index(AndroidContactsSnapshot snapshot, String iso, Set<AndroidContactSnapshot> paired) {
+            this.iso = iso;
             groups = groupTitles(snapshot);
             for (AndroidContactSnapshot contact : snapshot.contacts) {
-                for (List<String> key : identities(contact)) {
+                if (paired.contains(contact)) continue;
+                for (List<String> key : identities(contact, iso)) {
                     owners.merge(key, contact, (a, b) -> AMBIGUOUS);
+                }
+            }
+            // An unchanged household member must never make a shared number look unique.
+            if (!owners.isEmpty()) {
+                for (AndroidContactSnapshot contact : paired) {
+                    for (List<String> key : identities(contact, iso)) owners.replace(key, AMBIGUOUS);
                 }
             }
         }
 
         AndroidContactSnapshot candidate(AndroidContactSnapshot contact) {
             AndroidContactSnapshot found = null;
-            for (List<String> key : identities(contact)) {
+            for (List<String> key : identities(contact, iso)) {
                 AndroidContactSnapshot owner = owners.get(key);
                 if (owner == null) continue;
                 if (found != null && found != owner) return AMBIGUOUS;
@@ -133,20 +154,34 @@ public final class ContactComparison {
             }
             return found;
         }
+
+        Reason ambiguity(AndroidContactSnapshot contact, Index other) {
+            for (List<String> key : identities(contact, iso)) {
+                if (!owners.containsKey(key) || !other.owners.containsKey(key)) continue;
+                if (owners.get(key) == AMBIGUOUS || other.owners.get(key) == AMBIGUOUS) {
+                    switch (key.get(0)) {
+                        case PHONE: return Reason.PHONE;
+                        case EMAIL: return Reason.EMAIL;
+                        default: return Reason.SOURCE;
+                    }
+                }
+            }
+            return Reason.MULTIPLE;
+        }
     }
 
     // Identical local digits can represent different international numbers.
-    private static boolean conflictingPhones(AndroidContactSnapshot before, AndroidContactSnapshot after) {
-        Map<String, String> numbers = new HashMap<>();
+    private static boolean conflictingPhones(AndroidContactSnapshot before, AndroidContactSnapshot after,
+                                             String iso, Map<String, String> numbers) {
         for (AndroidContactSnapshot contact : Arrays.asList(before, after)) {
             for (RawContactSnapshot raw : contact.rawContacts) {
                 for (DataRowSnapshot row : raw.dataRows) {
                     if (!PHONE.equals(row.mimeType)) continue;
-                    String local = value(row), normalized = normalizedPhone(row);
-                    if (local.isEmpty() || normalized.isEmpty()) continue;
-                    if (local.startsWith("+") && !local.equals(normalized)) return true;
-                    String previous = numbers.put(local, normalized);
-                    if (previous != null && !previous.equals(normalized)) return true;
+                    PhoneIdentity number = phone(row, iso);
+                    if (number.conflict) return true;
+                    if (number.local.isEmpty() || number.international.isEmpty()) continue;
+                    String previous = numbers.put(number.local, number.international);
+                    if (previous != null && !previous.equals(number.international)) return true;
                 }
             }
         }
@@ -155,7 +190,11 @@ public final class ContactComparison {
 
     /** Duplicate warnings only need possible matches, never photos or full field differences. */
     public static List<AndroidContactSnapshot> missingFromPhone(AndroidContactsSnapshot source, AndroidContactsSnapshot phone) {
-        Index index = new Index(phone);
+        return missingFromPhone(source, phone, "");
+    }
+
+    public static List<AndroidContactSnapshot> missingFromPhone(AndroidContactsSnapshot source, AndroidContactsSnapshot phone, String iso) {
+        Index index = new Index(phone, iso, Collections.emptySet());
         Set<String> names = new HashSet<>();
         for (AndroidContactSnapshot contact : phone.contacts) {
             String name = text(contact.displayName);
@@ -172,36 +211,52 @@ public final class ContactComparison {
 
     /** Match only reciprocal, unique candidates. Never pick a winner by iteration order. */
     public static List<Entry> compare(AndroidContactsSnapshot older, AndroidContactsSnapshot newer) {
-        Index old = new Index(older), recent = new Index(newer);
+        return compare(older, newer, "");
+    }
+
+    public static List<Entry> compare(AndroidContactsSnapshot older, AndroidContactsSnapshot newer, String iso) {
+        Map<AndroidContactSnapshot, AndroidContactSnapshot> exact = ExactContacts.pairs(older, newer);
+        Set<AndroidContactSnapshot> consumed = new HashSet<>(exact.values());
+        Index old = new Index(older, iso, exact.keySet()), recent = new Index(newer, iso, consumed);
         List<Entry> entries = new ArrayList<>();
         Map<AndroidContactSnapshot, AndroidContactSnapshot> reverse = new HashMap<>();
         Set<String> unmatchedNames = new HashSet<>(), reviewNames = new HashSet<>();
         for (AndroidContactSnapshot after : newer.contacts) {
+            if (consumed.contains(after)) continue;
             AndroidContactSnapshot before = old.candidate(after);
             reverse.put(after, before);
             String name = text(after.displayName).toLowerCase(Locale.ROOT);
             if (before == null && !name.isEmpty()) unmatchedNames.add(name);
         }
         for (AndroidContactSnapshot before : older.contacts) {
-            AndroidContactSnapshot after = recent.candidate(before);
-            String name = text(before.displayName).toLowerCase(Locale.ROOT);
-            if (after == null ? unmatchedNames.contains(name)
-                    : reverse.get(after) != before || conflictingPhones(before, after)) {
-                if (after == null) reviewNames.add(name);
-                entries.add(new Entry(before, null, Status.REVIEW, Collections.emptyList(), Collections.emptyList()));
+            if (exact.containsKey(before)) {
+                entries.add(new Entry(before, exact.get(before), Status.UNCHANGED, Collections.emptyList(), Collections.emptyList()));
                 continue;
             }
-            Map<List<?>, String> left = fields(before, old.groups);
-            Map<List<?>, String> right = after == null ? Collections.emptyMap() : fields(after, recent.groups);
+            AndroidContactSnapshot after = recent.candidate(before);
+            String name = text(before.displayName).toLowerCase(Locale.ROOT);
+            Map<String, String> aliases = new HashMap<>();
+            Reason reason = null;
+            if (after == null && unmatchedNames.contains(name)) reason = Reason.NAME;
+            else if (after != null && reverse.get(after) != before) reason = old.ambiguity(before, recent);
+            else if (after != null && conflictingPhones(before, after, iso, aliases)) reason = Reason.CONFLICT;
+            if (reason != null) {
+                if (after == null) reviewNames.add(name);
+                entries.add(new Entry(before, null, Status.REVIEW, Collections.emptyList(), Collections.emptyList(), reason));
+                continue;
+            }
+            Map<List<?>, String> left = fields(before, old.groups, iso, aliases);
+            Map<List<?>, String> right = after == null ? Collections.emptyMap() : fields(after, recent.groups, iso, aliases);
             List<String> removed = difference(left, right), added = difference(right, left);
             Status status = after == null ? Status.MISSING
                     : removed.isEmpty() && added.isEmpty() ? Status.UNCHANGED : Status.MODIFIED;
             entries.add(new Entry(before, after, status, removed, added));
         }
         for (AndroidContactSnapshot after : newer.contacts) {
+            if (consumed.contains(after)) continue;
             if (reverse.get(after) == null && !reviewNames.contains(text(after.displayName).toLowerCase(Locale.ROOT))) {
                 entries.add(new Entry(null, after, Status.ADDED, Collections.emptyList(),
-                        new ArrayList<>(fields(after, recent.groups).values())));
+                        new ArrayList<>(fields(after, recent.groups, iso, Collections.emptyMap()).values())));
             }
         }
         return entries;
@@ -249,7 +304,8 @@ public final class ContactComparison {
         }
     }
 
-    private static Map<List<?>, String> fields(AndroidContactSnapshot contact, Map<String, String> groups) {
+    private static Map<List<?>, String> fields(AndroidContactSnapshot contact, Map<String, String> groups,
+                                               String iso, Map<String, String> aliases) {
         Map<List<?>, String> fields = new LinkedHashMap<>();
         String name = text(contact.displayName);
         if (!name.isEmpty()) fields.put(Arrays.asList("display", name), "Display name: " + name);
@@ -270,8 +326,12 @@ public final class ContactComparison {
                     List<String> key = new ArrayList<>();
                     key.add(row.mimeType);
                     String primary = text(row.data1);
-                    if (primary.isEmpty() && PHONE.equals(row.mimeType)) primary = normalizedPhone(row);
-                    key.add(text(row.data1).isEmpty() ? primary : value(row));
+                    if (PHONE.equals(row.mimeType)) {
+                        PhoneIdentity number = phone(row, iso);
+                        if (primary.isEmpty()) primary = number.international;
+                        String canonical = number.international.isEmpty() ? aliases.getOrDefault(number.local, number.local) : number.international;
+                        key.add(canonical.isEmpty() ? primary : canonical);
+                    } else key.add(value(row));
                     StringBuilder detail = new StringBuilder(primary);
                     for (int i = 2; i <= 14; i++) {
                         if (PHONE.equals(row.mimeType) && i == 4) continue; // provider-normalized number
@@ -297,6 +357,11 @@ public final class ContactComparison {
     /** Include the destination snapshot to reserve IDs used by other contacts as well. */
     public static AndroidContactSnapshot recoverMissing(AndroidContactSnapshot older, AndroidContactSnapshot newer,
                                                          AndroidContactsSnapshot destination) {
+        return recoverMissing(older, newer, destination, "");
+    }
+
+    public static AndroidContactSnapshot recoverMissing(AndroidContactSnapshot older, AndroidContactSnapshot newer,
+                                                         AndroidContactsSnapshot destination, String iso) {
         AndroidContactsSnapshot source = new AndroidContactsSnapshot();
         source.addContact(newer);
         AndroidContactSnapshot result = SnapshotSelection.select(source, source.contacts).contacts.get(0);
@@ -312,7 +377,7 @@ public final class ContactComparison {
             if (target == null && raw.accountType == null && raw.accountName == null) target = raw;
             hasPhoto |= present(raw.displayPhoto);
             for (DataRowSnapshot row : raw.dataRows) {
-                existing.addAll(recoveryKeys(row));
+                existing.addAll(recoveryKeys(row, iso));
                 hasPhoto |= PHOTO.equals(row.mimeType) && present(row.data15);
             }
         }
@@ -338,7 +403,7 @@ public final class ContactComparison {
                     hasPhoto = true;
                 } else {
                     if (label(row.mimeType) == null || !transferable(row)) continue;
-                    List<List<String>> keys = recoveryKeys(row);
+                    List<List<String>> keys = recoveryKeys(row, iso);
                     if (!Collections.disjoint(existing, keys)) continue;
                     existing.addAll(keys);
                     added = copyValues(row);
@@ -371,14 +436,15 @@ public final class ContactComparison {
         return false;
     }
 
-    private static List<List<String>> recoveryKeys(DataRowSnapshot row) {
+    private static List<List<String>> recoveryKeys(DataRowSnapshot row, String iso) {
         if (NAME.equals(row.mimeType)) return Collections.singletonList(Collections.singletonList(NAME));
-        if (PHONE.equals(row.mimeType) || EMAIL.equals(row.mimeType)) {
-            List<String> key = Arrays.asList(row.mimeType, value(row));
-            String normalized = PHONE.equals(row.mimeType) ? normalizedPhone(row) : "";
-            if (!normalized.isEmpty()) return Arrays.asList(key, Arrays.asList(PHONE, normalized));
+        if (PHONE.equals(row.mimeType)) {
+            PhoneIdentity number = phone(row, iso);
+            List<String> key = Arrays.asList(PHONE, number.local.isEmpty() ? value(row) : number.local);
+            if (!number.international.isEmpty()) return Arrays.asList(key, Arrays.asList(PHONE, number.international));
             return Collections.singletonList(key);
         }
+        if (EMAIL.equals(row.mimeType)) return Collections.singletonList(Arrays.asList(EMAIL, value(row)));
         List<String> key = new ArrayList<>();
         key.add(row.mimeType);
         for (int i = 1; i <= 14; i++) key.add(text(row.getData(i)));

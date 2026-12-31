@@ -14,6 +14,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot.GroupSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Entry;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Status;
+import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.Reason;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +40,66 @@ public class ContactComparisonTest {
         AndroidContactsSnapshot book = new AndroidContactsSnapshot();
         Collections.addAll(book.contacts, people);
         return book;
+    }
+
+    @Test public void identicalAddressBooksNeedNoReviewEvenWithSharedNumbersOrNoIdentifiers() {
+        AndroidContactsSnapshot older = book(), newer = book();
+        for (int i = 0; i < 767; i++) {
+            String name = "Test " + i;
+            String phone = "555" + (i < 12 ? i / 2 : i);
+            older.addContact(i >= 756 ? person(name) : person(name, row("phone_v2", phone)));
+            AndroidContactSnapshot copy = i >= 756 ? person(name) : person(name, row("phone_v2", phone));
+            copy.contactId = i + 1000;
+            newer.addContact(copy);
+        }
+        Collections.reverse(newer.contacts);
+        List<Entry> entries = compare(older, newer);
+        assertEquals(767, entries.size());
+        for (Entry entry : entries) assertEquals(Status.UNCHANGED, entry.status);
+    }
+
+    @Test public void identicalCopiesAreConsumedOnceAndNeverAuthorizeRecovery() {
+        AndroidContactSnapshot first = person("One", row("phone_v2", "123"));
+        AndroidContactSnapshot second = person("One", row("phone_v2", "123"));
+        List<Entry> less = compare(book(first, second), book(first));
+        assertEquals(Status.UNCHANGED, less.get(0).status);
+        assertEquals(Status.MISSING, less.get(1).status);
+        assertEquals(Status.ADDED, compare(book(first), book(first, second)).get(1).status);
+        AndroidContactSnapshot changed = person("Other", row("phone_v2", "123"));
+        Entry ambiguous = compare(book(first, second), book(first, changed)).get(1);
+        assertEquals(Status.REVIEW, ambiguous.status);
+        assertEquals(Reason.PHONE, ambiguous.reason);
+        assertNull(ambiguous.after);
+    }
+
+    @Test public void nameReviewDoesNotOfferAlreadyPairedContact() {
+        AndroidContactSnapshot paired = person("A", row("phone_v2", "123"));
+        AndroidContactSnapshot old = person("B", row("phone_v2", "123"));
+        AndroidContactSnapshot other = person("B", row("phone_v2", "456"));
+        AndroidContactsSnapshot recent = book(paired, other);
+        assertEquals(Reason.NAME, compare(book(paired, old), recent).get(1).reason);
+        assertEquals(Collections.singletonList(other), candidates(old, recent, "", Collections.singleton(paired)));
+    }
+
+    @Test public void serviceCodesAndPlaceholdersCannotIdentifyPeople() {
+        for (String value : new String[]{"*123#", "unknown", "-", "123;456", "123,456"}) {
+            AndroidContactsSnapshot old = book(person("Old", row("phone_v2", value)));
+            AndroidContactsSnapshot recent = book(person("New", row("phone_v2", value)));
+            assertEquals(Status.MISSING, compare(old, recent).get(0).status);
+        }
+    }
+
+    @Test public void iranianNumberFormatsAgreeAcrossDiffPreflightAndMergeWithoutRewriting() {
+        AndroidContactSnapshot current = person("Example", row("phone_v2", "+989123456789"));
+        for (String format : new String[]{"09123456789", "۰۹۱۲۳۴۵۶۷۸۹", "٠٩١٢٣٤٥٦٧٨٩", "00989123456789", "（۰۹۱۲）۳۴۵–۶۷۸۹"}) {
+            AndroidContactSnapshot previous = person("Example", row("phone_v2", format));
+            assertEquals(format, Status.UNCHANGED, compare(book(previous), book(current), "IR").get(0).status);
+            assertTrue(missingFromPhone(book(previous), book(current), "IR").isEmpty());
+            assertEquals(1, recoverMissing(previous, current, book(current), "IR").getDataRowCount());
+            assertEquals(format, previous.rawContacts.get(0).dataRows.get(0).data1);
+        }
+        AndroidContactSnapshot local = person("Example", row("phone_v2", "09123456789"));
+        assertEquals(Reason.NAME, compare(book(local), book(current), "").get(0).reason);
     }
 
     @Test public void duplicatePreflightExcludesNamesakesAndAmbiguousNumbers() {
