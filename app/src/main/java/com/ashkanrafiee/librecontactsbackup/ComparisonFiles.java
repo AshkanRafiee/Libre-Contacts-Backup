@@ -58,7 +58,7 @@ final class ComparisonFiles {
     }
 
     static AndroidContactsSnapshot phone(Context context) {
-        return ContactsSnapshotReader.read(context);
+        return ContactsSnapshotReader.readForComparison(context);
     }
 
     /** Destination must come directly from ACTION_CREATE_DOCUMENT. */
