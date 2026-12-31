@@ -17,4 +17,10 @@
     <string name="diff_field_im">即时消息</string>
     <string name="diff_field_relation">关系</string>
     <string name="diff_field_sip">SIP 地址</string>
+    <string name="diff_field_extra">其他联系人信息</string>
+    <string name="diff_field_binary">二进制数据</string>
+    <string name="diff_field_preferred">首选</string>
+    <string name="diff_field_ringtone">自定义铃声</string>
+    <string name="diff_field_voicemail">转至语音信箱</string>
+    <string name="diff_field_account">联系人账号</string>
 </resources>

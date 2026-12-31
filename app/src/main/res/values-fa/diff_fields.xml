@@ -17,4 +17,10 @@
     <string name="diff_field_im">پیام فوری</string>
     <string name="diff_field_relation">نسبت</string>
     <string name="diff_field_sip">نشانی SIP</string>
+    <string name="diff_field_extra">اطلاعات تکمیلی مخاطب</string>
+    <string name="diff_field_binary">داده‌های دودویی</string>
+    <string name="diff_field_preferred">ترجیحی</string>
+    <string name="diff_field_ringtone">آهنگ زنگ سفارشی</string>
+    <string name="diff_field_voicemail">هدایت به پست صوتی</string>
+    <string name="diff_field_account">حساب مخاطب</string>
 </resources>

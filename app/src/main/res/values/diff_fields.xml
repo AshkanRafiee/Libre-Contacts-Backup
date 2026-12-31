@@ -17,4 +17,10 @@
     <string name="diff_field_im">Instant message</string>
     <string name="diff_field_relation">Relation</string>
     <string name="diff_field_sip">SIP address</string>
+    <string name="diff_field_extra">Additional contact data</string>
+    <string name="diff_field_binary">Binary data</string>
+    <string name="diff_field_preferred">Preferred</string>
+    <string name="diff_field_ringtone">Custom ringtone</string>
+    <string name="diff_field_voicemail">Send to voicemail</string>
+    <string name="diff_field_account">Contact account</string>
 </resources>

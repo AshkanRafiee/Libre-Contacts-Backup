@@ -17,4 +17,10 @@
     <string name="diff_field_im">Anlık ileti</string>
     <string name="diff_field_relation">Yakınlık</string>
     <string name="diff_field_sip">SIP adresi</string>
+    <string name="diff_field_extra">Ek kişi bilgileri</string>
+    <string name="diff_field_binary">İkili veriler</string>
+    <string name="diff_field_preferred">Tercih edilen</string>
+    <string name="diff_field_ringtone">Özel zil sesi</string>
+    <string name="diff_field_voicemail">Sesli mesaja yönlendir</string>
+    <string name="diff_field_account">Kişinin hesabı</string>
 </resources>

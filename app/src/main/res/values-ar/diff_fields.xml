@@ -17,4 +17,10 @@
     <string name="diff_field_im">رسالة فورية</string>
     <string name="diff_field_relation">صلة القرابة</string>
     <string name="diff_field_sip">عنوان SIP</string>
+    <string name="diff_field_extra">بيانات إضافية لجهة الاتصال</string>
+    <string name="diff_field_binary">بيانات ثنائية</string>
+    <string name="diff_field_preferred">مفضّل</string>
+    <string name="diff_field_ringtone">نغمة رنين مخصّصة</string>
+    <string name="diff_field_voicemail">تحويل إلى البريد الصوتي</string>
+    <string name="diff_field_account">حساب جهة الاتصال</string>
 </resources>

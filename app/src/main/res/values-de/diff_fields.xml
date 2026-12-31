@@ -17,4 +17,10 @@
     <string name="diff_field_im">Sofortnachricht</string>
     <string name="diff_field_relation">Beziehung</string>
     <string name="diff_field_sip">SIP-Adresse</string>
+    <string name="diff_field_extra">Zusätzliche Kontaktdaten</string>
+    <string name="diff_field_binary">Binärdaten</string>
+    <string name="diff_field_preferred">Bevorzugt</string>
+    <string name="diff_field_ringtone">Eigener Klingelton</string>
+    <string name="diff_field_voicemail">An Mailbox weiterleiten</string>
+    <string name="diff_field_account">Kontaktkonto</string>
 </resources>
