@@ -131,6 +131,58 @@ public class ContactFieldRecoveryTest {
         assertEmails(email, extra);
     }
 
+    @Test public void recoveredPhoneStoredOnceAndFormattedReplayRejected() {
+        DataRowSnapshot phone = row(Phone.CONTENT_ITEM_TYPE, "+1 (202) 555-0112");
+        assertTrue(ContactFieldRecovery.add(resolver, current(), singletonList(phone)));
+        AndroidContactSnapshot after = current();
+        assertEquals(3, after.getDataRowCount());
+        for (DataRowSnapshot stored : after.rawContacts.get(0).dataRows) {
+            if (!Phone.CONTENT_ITEM_TYPE.equals(stored.mimeType)) continue;
+            assertEquals(phone.data1, stored.data1);
+            assertFalse(ContactFieldRecovery.add(resolver, after,
+                    singletonList(row(Phone.CONTENT_ITEM_TYPE, "+12025550112"))));
+            assertEquals(3, current().getDataRowCount());
+            return;
+        }
+        fail("Missing recovered phone");
+    }
+
+    @Test public void normalizedPhoneMatchesNationalAndInternationalForms() {
+        DataRowSnapshot national = row(Phone.CONTENT_ITEM_TYPE, "202-555-0112");
+        national.data4 = "+12025550112";
+        assertDuplicatePhones(national, row(Phone.CONTENT_ITEM_TYPE, national.data4));
+    }
+
+    @Test public void nativeComparisonMatchesTrunkPrefixWithoutNormalizedNumber() {
+        assertDuplicatePhones(row(Phone.CONTENT_ITEM_TYPE, "020 7946 0123"),
+                row(Phone.CONTENT_ITEM_TYPE, "+44 20 7946 0123"));
+    }
+
+    private void assertDuplicatePhones(DataRowSnapshot national, DataRowSnapshot international) {
+        for (List<DataRowSnapshot> pair : asList(asList(national, international),
+                asList(international, national))) {
+            AndroidContactSnapshot before = current();
+            AndroidContactSnapshot older = current();
+            older.rawContacts.get(0).dataRows.addAll(pair);
+            assertEquals(singletonList(pair.get(0)), ContactFieldRecovery.missing(older, before));
+            assertFalse(ContactFieldRecovery.add(resolver, before, pair));
+            assertEmails(email);
+
+            DataRowSnapshot existing = pair.get(0);
+            Uri uri = insert(Phone.CONTENT_ITEM_TYPE, existing.data1);
+            AndroidContactSnapshot target = current();
+            for (DataRowSnapshot stored : target.rawContacts.get(0).dataRows) {
+                // Keep provider country detection out of the comparison.
+                if (Phone.CONTENT_ITEM_TYPE.equals(stored.mimeType)) stored.data4 = existing.data4;
+            }
+            older.rawContacts.get(0).dataRows.remove(existing);
+            assertTrue(ContactFieldRecovery.missing(older, target).isEmpty());
+            assertFalse(ContactFieldRecovery.add(resolver, target, singletonList(pair.get(1))));
+            assertEquals(1, resolver.delete(uri, null, null));
+            assertEmails(email);
+        }
+    }
+
     @Test public void sameRowCountAfterEditStillInvalidatesSelection() {
         AndroidContactSnapshot before = current();
         ContentValues edit = new ContentValues();
