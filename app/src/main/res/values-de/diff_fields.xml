@@ -23,4 +23,6 @@
     <string name="diff_field_ringtone">Eigener Klingelton</string>
     <string name="diff_field_voicemail">An Mailbox weiterleiten</string>
     <string name="diff_field_account">Kontaktkonto</string>
+    <string name="diff_field_default">Standard</string>
+    <string name="diff_field_linked">Details des verknüpften Kontakts</string>
 </resources>

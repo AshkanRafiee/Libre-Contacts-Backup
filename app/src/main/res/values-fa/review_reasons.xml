@@ -5,4 +5,5 @@
     <string name="compare_reason_name">نام به‌تنهایی برای تأیید تطابق کافی نیست</string>
     <string name="compare_reason_conflict">قالب‌های شماره تلفن با هم سازگار نیستند</string>
     <string name="compare_reason_multiple">شناسه‌ها به افراد متفاوتی اشاره دارند</string>
+    <string name="compare_reason_group">امکان تأیید عضویت در گروه وجود ندارد.</string>
 </resources>

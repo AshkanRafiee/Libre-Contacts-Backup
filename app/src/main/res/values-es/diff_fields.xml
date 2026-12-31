@@ -23,4 +23,6 @@
     <string name="diff_field_ringtone">Tono de llamada personalizado</string>
     <string name="diff_field_voicemail">Enviar al buzón de voz</string>
     <string name="diff_field_account">Cuenta del contacto</string>
+    <string name="diff_field_default">Predeterminado</string>
+    <string name="diff_field_linked">Detalles del contacto vinculado</string>
 </resources>

@@ -5,4 +5,5 @@
     <string name="compare_reason_name">الاسم وحده لا يكفي لتأكيد التطابق</string>
     <string name="compare_reason_conflict">تنسيقات أرقام الهاتف متعارضة</string>
     <string name="compare_reason_multiple">تشير المعرّفات إلى أشخاص مختلفين</string>
+    <string name="compare_reason_group">يتعذر التحقق من عضوية المجموعة.</string>
 </resources>

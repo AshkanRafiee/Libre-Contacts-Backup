@@ -5,4 +5,5 @@
     <string name="compare_reason_name">仅凭姓名无法确认是否为同一人</string>
     <string name="compare_reason_conflict">电话号码格式冲突</string>
     <string name="compare_reason_multiple">不同标识指向不同的人</string>
+    <string name="compare_reason_group">无法验证联系人是否属于该群组。</string>
 </resources>

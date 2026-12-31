@@ -23,4 +23,6 @@
     <string name="diff_field_ringtone">Custom ringtone</string>
     <string name="diff_field_voicemail">Send to voicemail</string>
     <string name="diff_field_account">Contact account</string>
+    <string name="diff_field_default">Default</string>
+    <string name="diff_field_linked">Linked contact details</string>
 </resources>

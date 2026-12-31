@@ -23,4 +23,6 @@
     <string name="diff_field_ringtone">آهنگ زنگ سفارشی</string>
     <string name="diff_field_voicemail">هدایت به پست صوتی</string>
     <string name="diff_field_account">حساب مخاطب</string>
+    <string name="diff_field_default">پیش‌فرض</string>
+    <string name="diff_field_linked">جزئیات مخاطب مرتبط</string>
 </resources>

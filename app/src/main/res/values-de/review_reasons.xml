@@ -5,4 +5,5 @@
     <string name="compare_reason_name">Der Name allein reicht zur Zuordnung nicht aus</string>
     <string name="compare_reason_conflict">Die Rufnummernformate passen nicht zusammen</string>
     <string name="compare_reason_multiple">Die Kennungen verweisen auf verschiedene Personen</string>
+    <string name="compare_reason_group">Die Gruppenmitgliedschaft kann nicht überprüft werden.</string>
 </resources>

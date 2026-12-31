@@ -23,4 +23,6 @@
     <string name="diff_field_ringtone">Özel zil sesi</string>
     <string name="diff_field_voicemail">Sesli mesaja yönlendir</string>
     <string name="diff_field_account">Kişinin hesabı</string>
+    <string name="diff_field_default">Varsayılan</string>
+    <string name="diff_field_linked">Bağlı kişinin ayrıntıları</string>
 </resources>

@@ -5,4 +5,5 @@
     <string name="compare_reason_name">Name alone is not enough to confirm a match</string>
     <string name="compare_reason_conflict">Phone number formats conflict</string>
     <string name="compare_reason_multiple">Identifiers point to different people</string>
+    <string name="compare_reason_group">Group membership cannot be verified.</string>
 </resources>

@@ -5,4 +5,5 @@
     <string name="compare_reason_name">El nombre por sí solo no confirma la coincidencia</string>
     <string name="compare_reason_conflict">Los formatos de los números de teléfono son incompatibles</string>
     <string name="compare_reason_multiple">Los identificadores apuntan a personas distintas</string>
+    <string name="compare_reason_group">No se puede verificar la pertenencia al grupo.</string>
 </resources>
