@@ -229,6 +229,7 @@ final class ComparisonResults extends BaseAdapter {
                 SpannableStringBuilder text = new SpannableStringBuilder();
                 section(text, R.string.compare_before, before, left);
                 section(text, R.string.compare_after, candidate, right);
+                text.append('\n').append(a.getString(R.string.compare_review));
                 a.track(new AlertDialog.Builder(a).setMessage(text).setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.compare_copy, (d, w) -> restore(older, Collections.singletonList(before))).show());
             };
