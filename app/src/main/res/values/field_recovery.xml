@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">Choose missing numbers or email addresses</string>
+    <string name="field_recovery_unavailable">Only missing phone numbers and email addresses can be added to a single local contact. Linked and account contacts are unsupported.</string>
+    <string name="field_recovery_permission">Allow access to read and edit contacts, then open this option again.</string>
+    <string name="field_recovery_review">Review</string>
+    <string name="field_recovery_add">Add to contact</string>
+    <string name="field_recovery_confirm">Add these values to the local contact “%1$s”? They will be labeled “Other”. Existing fields will be kept.\n%2$s</string>
+    <string name="field_recovery_done">Fields added. Compare again to see changes.</string>
+    <string name="field_recovery_failed">Could not confirm changes. Check contact permissions and compare again.</string>
+</resources>

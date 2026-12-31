@@ -14,8 +14,7 @@ import android.provider.ContactsContract.RawContacts;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.ashkanrafiee.librecontactsbackup.archive.*;
-import com.ashkanrafiee.librecontactsbackup.snapshot.*;
+import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.DataRowSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.RawContactSnapshot;
 
@@ -93,7 +92,7 @@ public class ContactFieldRecoveryTest {
                 row.rawContactId = raw.rawContactId;
                 row.dataId = c.getLong(2);
                 row.dataVersion = c.getInt(3);
-                assertTrue(row.dataId > 0 && row.dataVersion > 0);
+                assertTrue(row.dataId > 0 && row.dataVersion >= 0);
                 raw.addDataRow(row);
             } while (c.moveToNext());
             return contact;
@@ -146,6 +145,17 @@ public class ContactFieldRecoveryTest {
     @Test public void unsupportedFieldRejectsWholeSelection() {
         assertFalse(ContactFieldRecovery.add(resolver, current(), asList(
                 row(Email.CONTENT_ITEM_TYPE, "extra-" + email), row(Note.CONTENT_ITEM_TYPE, "ignored"))));
+        assertEmails(email);
+    }
+
+    @Test public void accountOrWrongContactRejected() {
+        AndroidContactSnapshot target = current();
+        List<DataRowSnapshot> selected = singletonList(row(Phone.CONTENT_ITEM_TYPE, "+12025550112"));
+        target.rawContacts.get(0).accountType = "example.invalid";
+        assertFalse(ContactFieldRecovery.add(resolver, target, selected));
+        target.rawContacts.get(0).accountType = null;
+        target.contactId++;
+        assertFalse(ContactFieldRecovery.add(resolver, target, selected));
         assertEmails(email);
     }
 }

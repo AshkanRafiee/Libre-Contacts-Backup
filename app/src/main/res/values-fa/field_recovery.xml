@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">شماره‌ها یا نشانی‌های ایمیل حذف‌شده را انتخاب کنید</string>
+    <string name="field_recovery_unavailable">فقط شماره‌ها و نشانی‌های ایمیلی که در مخاطب محلی نیستند قابل افزودن‌اند. مخاطبان پیوندخورده یا وابسته به حساب پشتیبانی نمی‌شوند.</string>
+    <string name="field_recovery_permission">اجازهٔ خواندن و ویرایش مخاطبان را بدهید، سپس دوباره این گزینه را باز کنید.</string>
+    <string name="field_recovery_review">بازبینی</string>
+    <string name="field_recovery_add">افزودن به مخاطب</string>
+    <string name="field_recovery_confirm">این موارد با برچسب «سایر» به مخاطب محلی «%1$s» افزوده شوند؟ اطلاعات فعلی حفظ می‌شود.\n%2$s</string>
+    <string name="field_recovery_done">موارد اضافه شدند. برای دیدن تغییرات دوباره مقایسه کنید.</string>
+    <string name="field_recovery_failed">تغییرات تأیید نشد. مجوزهای دسترسی به مخاطبان را بررسی و دوباره مقایسه کنید.</string>
+</resources>
