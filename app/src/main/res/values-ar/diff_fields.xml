@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diff_field_display_name">اسم العرض</string>
+    <string name="diff_field_favorite">مفضّل</string>
+    <string name="diff_field_photo">الصورة</string>
+    <string name="diff_field_thumbnail">صورة مصغّرة</string>
+    <string name="diff_field_group">المجموعة</string>
+    <string name="diff_field_name">الاسم</string>
+    <string name="diff_field_phone">الهاتف</string>
+    <string name="diff_field_email">البريد الإلكتروني</string>
+    <string name="diff_field_address">العنوان</string>
+    <string name="diff_field_organization">المؤسسة</string>
+    <string name="diff_field_nickname">اللقب</string>
+    <string name="diff_field_note">ملاحظة</string>
+    <string name="diff_field_event">مناسبة</string>
+    <string name="diff_field_website">الموقع الإلكتروني</string>
+    <string name="diff_field_im">رسالة فورية</string>
+    <string name="diff_field_relation">صلة القرابة</string>
+    <string name="diff_field_sip">عنوان SIP</string>
+</resources>

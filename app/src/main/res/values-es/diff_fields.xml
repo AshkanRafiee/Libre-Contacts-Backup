@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diff_field_display_name">Nombre visible</string>
+    <string name="diff_field_favorite">Favorito</string>
+    <string name="diff_field_photo">Foto</string>
+    <string name="diff_field_thumbnail">Miniatura de la foto</string>
+    <string name="diff_field_group">Grupo</string>
+    <string name="diff_field_name">Nombre</string>
+    <string name="diff_field_phone">Teléfono</string>
+    <string name="diff_field_email">Correo electrónico</string>
+    <string name="diff_field_address">Dirección</string>
+    <string name="diff_field_organization">Organización</string>
+    <string name="diff_field_nickname">Apodo</string>
+    <string name="diff_field_note">Nota</string>
+    <string name="diff_field_event">Evento</string>
+    <string name="diff_field_website">Sitio web</string>
+    <string name="diff_field_im">Mensaje instantáneo</string>
+    <string name="diff_field_relation">Relación</string>
+    <string name="diff_field_sip">Dirección SIP</string>
+</resources>

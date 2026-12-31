@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diff_field_display_name">Görünen ad</string>
+    <string name="diff_field_favorite">Favori</string>
+    <string name="diff_field_photo">Fotoğraf</string>
+    <string name="diff_field_thumbnail">Fotoğraf küçük resmi</string>
+    <string name="diff_field_group">Grup</string>
+    <string name="diff_field_name">Ad</string>
+    <string name="diff_field_phone">Telefon</string>
+    <string name="diff_field_email">E-posta</string>
+    <string name="diff_field_address">Adres</string>
+    <string name="diff_field_organization">Kuruluş</string>
+    <string name="diff_field_nickname">Takma ad</string>
+    <string name="diff_field_note">Not</string>
+    <string name="diff_field_event">Etkinlik</string>
+    <string name="diff_field_website">Web sitesi</string>
+    <string name="diff_field_im">Anlık ileti</string>
+    <string name="diff_field_relation">Yakınlık</string>
+    <string name="diff_field_sip">SIP adresi</string>
+</resources>

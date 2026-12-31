@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diff_field_display_name">显示名称</string>
+    <string name="diff_field_favorite">收藏</string>
+    <string name="diff_field_photo">照片</string>
+    <string name="diff_field_thumbnail">照片缩略图</string>
+    <string name="diff_field_group">群组</string>
+    <string name="diff_field_name">姓名</string>
+    <string name="diff_field_phone">电话</string>
+    <string name="diff_field_email">电子邮件</string>
+    <string name="diff_field_address">地址</string>
+    <string name="diff_field_organization">单位</string>
+    <string name="diff_field_nickname">昵称</string>
+    <string name="diff_field_note">备注</string>
+    <string name="diff_field_event">事件</string>
+    <string name="diff_field_website">网站</string>
+    <string name="diff_field_im">即时消息</string>
+    <string name="diff_field_relation">关系</string>
+    <string name="diff_field_sip">SIP 地址</string>
+</resources>

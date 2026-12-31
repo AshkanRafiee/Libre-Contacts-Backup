@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diff_field_display_name">نام نمایشی</string>
+    <string name="diff_field_favorite">مورد علاقه</string>
+    <string name="diff_field_photo">عکس</string>
+    <string name="diff_field_thumbnail">تصویر بندانگشتی</string>
+    <string name="diff_field_group">گروه</string>
+    <string name="diff_field_name">نام</string>
+    <string name="diff_field_phone">تلفن</string>
+    <string name="diff_field_email">ایمیل</string>
+    <string name="diff_field_address">نشانی</string>
+    <string name="diff_field_organization">سازمان</string>
+    <string name="diff_field_nickname">نام مستعار</string>
+    <string name="diff_field_note">یادداشت</string>
+    <string name="diff_field_event">رویداد</string>
+    <string name="diff_field_website">وب‌سایت</string>
+    <string name="diff_field_im">پیام فوری</string>
+    <string name="diff_field_relation">نسبت</string>
+    <string name="diff_field_sip">نشانی SIP</string>
+</resources>
