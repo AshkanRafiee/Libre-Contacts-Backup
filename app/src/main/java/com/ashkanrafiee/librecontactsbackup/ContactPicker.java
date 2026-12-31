@@ -1,21 +1,36 @@
 package com.ashkanrafiee.librecontactsbackup;
 
 import android.app.AlertDialog;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.ContactsContract.CommonDataKinds.StructuredName;
 import android.telephony.PhoneNumberUtils;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CheckedTextView;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SearchView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
@@ -62,6 +77,43 @@ final class ContactPicker extends BaseAdapter {
         }
     }
 
+    static void styleSearch(MainActivity a, SearchView search) {
+        search.setIconifiedByDefault(false);
+        search.setMinimumHeight(a.dp(48));
+        search.setBackground(a.rounded(a.resColor(R.color.bg), 16));
+        search.setImeOptions(search.getImeOptions() | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        styleSearchChildren(a, search);
+    }
+
+    private static void styleSearchChildren(MainActivity a, ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof EditText) {
+                EditText field = (EditText) child;
+                field.setTextSize(16);
+                field.setTextColor(a.resColor(R.color.text_primary));
+                field.setHintTextColor(a.resColor(R.color.muted));
+            } else if (child instanceof ImageView) {
+                ((ImageView) child).setImageTintList(ColorStateList.valueOf(a.resColor(R.color.muted)));
+            } else if (child instanceof ViewGroup) {
+                styleSearchChildren(a, (ViewGroup) child);
+            }
+        }
+    }
+
+    static CharSequence styledLabel(MainActivity a, String label) {
+        SpannableString text = new SpannableString(label);
+        int split = label.indexOf('\n');
+        int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, split < 0 ? label.length() : split, flags);
+        if (split >= 0) {
+            text.setSpan(new RelativeSizeSpan(.875f), split + 1, label.length(), flags);
+            text.setSpan(new ForegroundColorSpan(a.resColor(R.color.muted)), split + 1, label.length(), flags);
+        }
+        return text;
+    }
+
+    private final MainActivity activity;
     private final ArrayList<Entry> entries = new ArrayList<>();
     private final ArrayList<Entry> shown = new ArrayList<>();
     private final CheckBox all;
@@ -75,32 +127,63 @@ final class ContactPicker extends BaseAdapter {
 
     private ContactPicker(MainActivity activity, AndroidContactsSnapshot snapshot,
                           Consumer<List<AndroidContactSnapshot>> onSelected) {
+        this.activity = activity;
+        Configuration config = activity.getResources().getConfiguration();
+        boolean wide = config.screenWidthDp >= 520 && config.screenHeightDp < 480;
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setLayoutDirection(activity.getResources().getConfiguration().getLayoutDirection());
+        content.setLayoutDirection(config.getLayoutDirection());
         int inset = activity.dp(16);
-        content.setPaddingRelative(inset, 0, inset, 0);
+        content.setPaddingRelative(inset, activity.dp(8), inset, 0);
+        LinearLayout controls = new LinearLayout(activity);
+        controls.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        content.addView(controls);
         SearchView search = new SearchView(activity);
-        search.setIconifiedByDefault(false);
+        styleSearch(activity, search);
         search.setQueryHint(activity.getString(R.string.picker_search));
-        content.addView(search);
+        controls.addView(search, new LinearLayout.LayoutParams(wide ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, wide ? 1 : 0));
         all = new CheckBox(activity);
         all.setMinHeight(activity.dp(48));
+        all.setTextSize(14);
+        all.setTextColor(activity.resColor(R.color.subtitle));
+        ColorStateList checks = new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{activity.resColor(R.color.good), activity.resColor(R.color.muted)});
+        all.setButtonTintList(checks);
         all.setText(R.string.picker_loading);
         all.setEnabled(false);
-        content.addView(all);
+        controls.addView(all, new LinearLayout.LayoutParams(wide ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, wide ? 1 : 0));
         ListView list = new ListView(activity);
+        list.setDivider(new ColorDrawable(activity.resColor(R.color.button_surface)));
+        list.setDividerHeight(activity.dp(1));
         list.setFastScrollEnabled(true);
         content.addView(list, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(360), 1));
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.picker_title)
+        TextView title = activity.label(activity.getString(R.string.picker_title), 20,
+                activity.resColor(R.color.text_primary));
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setLayoutDirection(config.getLayoutDirection());
+        title.setPaddingRelative(inset, wide ? activity.dp(8) : inset, inset, 0);
+        AlertDialog dialog = new AlertDialog.Builder(activity).setCustomTitle(title)
                 .setView(content).setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(activity.getString(R.string.picker_confirm, 0), (d, which) -> {
                     List<AndroidContactSnapshot> result = new ArrayList<>(selected);
                     for (Entry entry : entries) if (entry.checked) result.add(entry.contact);
                     onSelected.accept(result);
                 }).show();
+        dialog.getWindow().setBackgroundDrawable(activity.rounded(activity.resColor(R.color.panel), 24));
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        cancel.setAllCaps(false);
+        cancel.setTextColor(activity.resColor(R.color.button_text));
         confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        confirm.setAllCaps(false);
+        confirm.setBackgroundResource(R.drawable.btn_mint);
+        confirm.setPaddingRelative(inset, 0, inset, 0);
+        confirm.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_enabled}, {}},
+                new int[]{activity.resColor(R.color.accent_ink), activity.resColor(R.color.subtitle)}));
         confirm.setEnabled(false);
         list.setAdapter(this);
         list.setOnItemClickListener((parent, view, position, id) -> {
@@ -182,11 +265,27 @@ final class ContactPicker extends BaseAdapter {
     @Override public long getItemId(int position) { return position; }
 
     @Override public View getView(int position, View view, ViewGroup parent) {
-        if (view == null) view = LayoutInflater.from(parent.getContext())
-                .inflate(android.R.layout.simple_list_item_multiple_choice, parent, false);
         CheckedTextView row = (CheckedTextView) view;
+        if (row == null) {
+            row = (CheckedTextView) LayoutInflater.from(activity)
+                    .inflate(android.R.layout.simple_list_item_multiple_choice, parent, false);
+            row.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            row.setTextSize(16);
+            row.setTextColor(activity.resColor(R.color.text_primary));
+            row.setCheckMarkTintList(all.getButtonTintList());
+            row.setSingleLine(false);
+            row.setMinHeight(activity.dp(52));
+            int pad = activity.dp(10);
+            row.setPaddingRelative(pad, pad, pad, pad);
+            StateListDrawable background = new StateListDrawable();
+            background.addState(new int[]{android.R.attr.state_pressed},
+                    activity.rounded(activity.resColor(R.color.button_surface_pressed), 12));
+            background.addState(new int[]{android.R.attr.state_checked},
+                    activity.rounded(activity.resColor(R.color.button_surface), 12));
+            row.setBackground(background);
+        }
         Entry entry = getItem(position);
-        row.setText(entry.label);
+        row.setText(styledLabel(activity, entry.label));
         row.setChecked(entry.checked);
         return row;
     }
