@@ -9,7 +9,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.ContactsContract.CommonDataKinds.StructuredName;
-import android.telephony.PhoneNumberUtils;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -37,6 +36,7 @@ import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.DataRowSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot.RawContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
+import com.ashkanrafiee.librecontactsbackup.snapshot.PhoneIdentity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +50,10 @@ final class ContactPicker extends BaseAdapter {
         boolean checked;
 
         Entry(AndroidContactSnapshot contact, String unnamed) {
+            this(contact, unnamed, "");
+        }
+
+        Entry(AndroidContactSnapshot contact, String unnamed, String iso) {
             this.contact = contact;
             String name = contact.displayName;
             String detail = null;
@@ -64,7 +68,12 @@ final class ContactPicker extends BaseAdapter {
                     boolean phone = Phone.CONTENT_ITEM_TYPE.equals(row.mimeType);
                     if (phone || Email.CONTENT_ITEM_TYPE.equals(row.mimeType)) {
                         if (detail == null) detail = row.data1;
-                        if (phone) fields.append(PhoneNumberUtils.normalizeNumber(row.data1)).append('\n');
+                        if (phone) {
+                            fields.append(PhoneIdentity.search(row.data1)).append('\n');
+                            PhoneIdentity id = PhoneIdentity.of(row.data1, row.data4, iso);
+                            if (!id.conflict && !id.international.isEmpty())
+                                fields.append(id.international).append('\n');
+                        }
                     } else if (StructuredName.CONTENT_ITEM_TYPE.equals(row.mimeType)) {
                         if (TextUtils.isEmpty(name)) name = row.data1;
                     } else continue;
@@ -115,6 +124,7 @@ final class ContactPicker extends BaseAdapter {
     }
 
     private final MainActivity activity;
+    private final String iso;
     private final ArrayList<Entry> entries = new ArrayList<>();
     private final ArrayList<Entry> shown = new ArrayList<>();
     private final CheckBox all;
@@ -129,6 +139,7 @@ final class ContactPicker extends BaseAdapter {
     private ContactPicker(MainActivity activity, AndroidContactsSnapshot snapshot,
                           Consumer<List<AndroidContactSnapshot>> onSelected) {
         this.activity = activity;
+        iso = PhoneIdentity.country(activity);
         Configuration config = activity.getResources().getConfiguration();
         boolean wide = config.screenWidthDp >= 520 && config.screenHeightDp < 480;
         LinearLayout content = new LinearLayout(activity);
@@ -208,7 +219,7 @@ final class ContactPicker extends BaseAdapter {
             try {
                 for (AndroidContactSnapshot contact : snapshot.contacts) {
                     if (Thread.currentThread().isInterrupted()) return;
-                    entries.add(new Entry(contact, unnamed));
+                    entries.add(new Entry(contact, unnamed, iso));
                 }
             } catch (OutOfMemoryError exhausted) {
                 entries.clear();
@@ -237,13 +248,19 @@ final class ContactPicker extends BaseAdapter {
         index.start();
     }
 
+    static boolean matches(String search, String text, String normalized, String international) {
+        return search.contains(text) || (!normalized.isEmpty() && search.contains(normalized))
+                || (!international.isEmpty() && search.contains(international));
+    }
+
     private void filter(String query) {
         String text = query.trim().toLowerCase(Locale.ROOT);
-        String digits = text.matches("[\\p{Nd} +().-]+") ? PhoneNumberUtils.normalizeNumber(text) : "";
+        String digits = PhoneIdentity.search(text);
+        String international = PhoneIdentity.of(text, null, iso).international;
         shown.clear();
         shownSelected = 0;
         for (Entry entry : entries) {
-            if (entry.search.contains(text) || (!digits.isEmpty() && entry.search.contains(digits))) {
+            if (matches(entry.search, text, digits, international)) {
                 shown.add(entry);
                 if (entry.checked) shownSelected++;
             }
