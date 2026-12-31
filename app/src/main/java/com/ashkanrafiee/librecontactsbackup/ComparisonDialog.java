@@ -54,8 +54,10 @@ final class ComparisonDialog {
             if (uri == null) return a.getString(R.string.compare_live);
             String time = date == null ? a.getString(R.string.compare_unknown)
                     : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date.from(date));
+            String path = uri.getLastPathSegment();
+            String name = path == null ? "" : path.substring(path.lastIndexOf('/') + 1);
             return time + " · " + a.getResources().getQuantityString(R.plurals.contacts_count,
-                    data.contacts.size(), data.contacts.size());
+                    data.contacts.size(), data.contacts.size()) + (name.isEmpty() ? "" : " · " + name);
         }
     }
 
@@ -105,7 +107,7 @@ final class ComparisonDialog {
             Button remove = button(panel, R.string.compare_remove, () -> new AlertDialog.Builder(a)
                     .setMessage(R.string.compare_remove).setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(android.R.string.ok, (d, w) -> { session.files.remove(file); open(); }).show());
-            remove.setText(file.title(a) + "\n" + file.uri.getLastPathSegment());
+            remove.setText(file.title(a));
             remove.setMaxLines(4);
         }
         ScrollView scroll = new ScrollView(a);

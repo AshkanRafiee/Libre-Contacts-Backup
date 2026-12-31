@@ -9,7 +9,7 @@
     <string name="compare_history">Değişiklikleri gör</string>
     <string name="compare_interval">%1$s\nile %2$s arası</string>
     <string name="compare_summary">%1$d eksik · %2$d eklenen · %3$d değişen · %4$d incelenecek</string>
-    <string name="compare_pick">Kişileri tek tek seç</string>
+    <string name="compare_pick">Kişi seç</string>
     <string name="compare_anyway">Yine de geri yükle</string>
     <string name="compare_duplicates">%1$d kişi bu telefonda zaten kayıtlı olabilir. Geri yükleme, yinelenen kayıtlar oluşturabilir. Yalnızca eksik kişileri mi incelemek istersin, yoksa seçilenlerin tümünü mü geri yüklemek istersin?</string>
     <string name="compare_only_missing">Eksikleri incele</string>
