@@ -115,17 +115,26 @@ public final class ContactsSnapshotReader {
      * @return Complete lossless snapshot of all contacts
      */
     public static AndroidContactsSnapshot read(Context context) {
+        return read(context, false);
+    }
+
+    /** Never interpret an unavailable provider table as deleted contact data. */
+    public static AndroidContactsSnapshot readForComparison(Context context) {
+        return read(context, true);
+    }
+
+    private static AndroidContactsSnapshot read(Context context, boolean strict) {
         AndroidContactsSnapshot snapshot = new AndroidContactsSnapshot();
         ContentResolver resolver = context.getContentResolver();
 
         LinkedHashMap<Long, AndroidContactSnapshot> contactMap = new LinkedHashMap<>();
         LinkedHashMap<Long, AndroidContactSnapshot.RawContactSnapshot> rawContactMap = new LinkedHashMap<>();
 
-        readContacts(resolver, contactMap);
-        readRawContacts(resolver, contactMap, rawContactMap);
-        readDataRows(resolver, rawContactMap, contactMap);
+        readContacts(resolver, contactMap, strict);
+        readRawContacts(resolver, contactMap, rawContactMap, strict);
+        readDataRows(resolver, rawContactMap, strict);
         readDisplayPhotos(resolver, rawContactMap);
-        readGroups(resolver, snapshot);
+        readGroups(resolver, snapshot, strict);
 
         // A Contact whose only RawContact(s) were soft-deleted (or any other
         // provider edge case) can end up with zero live RawContacts attached.
@@ -138,12 +147,18 @@ public final class ContactsSnapshotReader {
         return snapshot;
     }
 
+    private static boolean unavailable(Cursor cursor, boolean strict, String table) {
+        if (cursor != null) return false;
+        if (strict) throw new IllegalStateException("No cursor for " + table);
+        return true;
+    }
+
     /**
      * Reads the Groups table so that group_membership Data rows (which
      * reference a group by row ID) can be restored losslessly instead of
      * being silently dropped.
      */
-    private static void readGroups(ContentResolver resolver, AndroidContactsSnapshot snapshot) {
+    private static void readGroups(ContentResolver resolver, AndroidContactsSnapshot snapshot, boolean strict) {
         Cursor cursor;
         try {
             cursor = resolver.query(
@@ -152,9 +167,10 @@ public final class ContactsSnapshotReader {
                     null, null, null
             );
         } catch (Exception e) {
+            if (strict) throw e;
             return;
         }
-        if (cursor == null) return;
+        if (unavailable(cursor, strict, "Groups")) return;
 
         try {
             int idxId = cursor.getColumnIndex(ContactsContract.Groups._ID);
@@ -186,7 +202,7 @@ public final class ContactsSnapshotReader {
      * Reads display names from the Contacts table.
      */
     private static void readContacts(ContentResolver resolver,
-                                      LinkedHashMap<Long, AndroidContactSnapshot> contactMap) {
+                                      LinkedHashMap<Long, AndroidContactSnapshot> contactMap, boolean strict) {
 
         Cursor cursor = resolver.query(
                 ContactsContract.Contacts.CONTENT_URI,
@@ -195,7 +211,7 @@ public final class ContactsSnapshotReader {
                 ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " ASC"
         );
 
-        if (cursor == null) return;
+        if (unavailable(cursor, strict, "Contacts")) return;
 
         try {
             int idxId = cursor.getColumnIndex(ContactsContract.Contacts._ID);
@@ -218,7 +234,8 @@ public final class ContactsSnapshotReader {
 
     private static void readRawContacts(ContentResolver resolver,
                                          LinkedHashMap<Long, AndroidContactSnapshot> contactMap,
-                                         LinkedHashMap<Long, AndroidContactSnapshot.RawContactSnapshot> rawContactMap) {
+                                         LinkedHashMap<Long, AndroidContactSnapshot.RawContactSnapshot> rawContactMap,
+                                         boolean strict) {
 
         // RawContacts.CONTENT_URI does NOT filter out soft-deleted rows by
         // default (sync adapters rely on seeing the deletion queue), so a
@@ -233,7 +250,7 @@ public final class ContactsSnapshotReader {
                 ContactsContract.RawContacts.CONTACT_ID + " ASC"
         );
 
-        if (cursor == null) return;
+        if (unavailable(cursor, strict, "RawContacts")) return;
 
         try {
             int idxId = cursor.getColumnIndex(ContactsContract.RawContacts._ID);
@@ -279,7 +296,7 @@ public final class ContactsSnapshotReader {
 
     private static void readDataRows(ContentResolver resolver,
                                       LinkedHashMap<Long, AndroidContactSnapshot.RawContactSnapshot> rawContactMap,
-                                      LinkedHashMap<Long, AndroidContactSnapshot> contactMap) {
+                                      boolean strict) {
 
         Cursor cursor = resolver.query(
                 ContactsContract.Data.CONTENT_URI,
@@ -288,7 +305,7 @@ public final class ContactsSnapshotReader {
                 ContactsContract.Data.RAW_CONTACT_ID + " ASC"
         );
 
-        if (cursor == null) return;
+        if (unavailable(cursor, strict, "Data")) return;
 
         try {
             int idxId = cursor.getColumnIndex(ContactsContract.Data._ID);
@@ -361,7 +378,8 @@ public final class ContactsSnapshotReader {
 
         // Try to read optional metadata columns (IS_READ_ONLY, TIMES_USED)
         // via a separate query. These columns may not exist on all API levels.
-        readOptionalMetadata(resolver, rawContactMap);
+        // Comparison uses neither column, so avoid querying unsupported metadata.
+        if (!strict) readOptionalMetadata(resolver, rawContactMap);
     }
 
     /**
