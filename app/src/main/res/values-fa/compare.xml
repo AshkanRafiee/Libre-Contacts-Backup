@@ -1,0 +1,46 @@
+<resources>
+    <string name="compare_backups">مقایسهٔ نسخه‌های پشتیبان</string>
+    <string name="compare_add">افزودن نسخهٔ پشتیبان</string>
+    <string name="compare_phone">مقایسه با گوشی</string>
+    <string name="compare_live">مخاطبان فعلی</string>
+    <string name="compare_intro">برای دیدن تغییرات به‌ترتیب تاریخ، نسخه‌های پشتیبان را اضافه کنید. برای حذف هر نسخه از مقایسه، روی آن بزنید. مخاطبان سیم‌کارت جدا هستند و مقایسه نمی‌شوند.</string>
+    <string name="compare_unknown">تاریخ نامشخص</string>
+    <string name="compare_order">تاریخ‌ها نامشخص یا یکسان‌اند. از ترتیب نمایش‌داده‌شده استفاده شود و نسخهٔ اول قدیمی‌تر در نظر گرفته شود؟</string>
+    <string name="compare_history">مشاهدهٔ تغییرات</string>
+    <string name="compare_interval">از %1$s\nتا %2$s</string>
+    <string name="compare_summary">%1$d مفقود · %2$d افزوده‌شده · %3$d تغییریافته · %4$d نیازمند بازبینی</string>
+    <string name="compare_pick">انتخاب تک‌تک مخاطبان</string>
+    <string name="compare_anyway">بازیابی در هر صورت</string>
+    <string name="compare_duplicates">ممکن است %1$d مخاطب از قبل در این گوشی باشند. بازیابی آن‌ها ممکن است مخاطبان تکراری ایجاد کند. فقط مخاطبان مفقود را بازبینی می‌کنید یا همهٔ موارد انتخاب‌شده را بازیابی می‌کنید؟</string>
+    <string name="compare_only_missing">بازبینی مخاطبان مفقود</string>
+    <string name="compare_unchecked">بررسی مخاطبان فعلی ممکن نشد. بازیابی ممکن است مخاطبان تکراری ایجاد کند.</string>
+    <string name="compare_password">گذرواژه‌ای با دست‌کم ۸ نویسه انتخاب کنید. این گذرواژه فقط برای همین پروندهٔ جدید است. آن را در جای امنی نگه دارید.</string>
+    <string name="compare_failed">انجام این کار ممکن نشد. پرونده، مجوزها و فضای خالی را بررسی کنید.</string>
+    <string name="compare_memory">حافظه کافی نیست. با نسخه‌های پشتیبان کمتر یا کوچک‌تر دوباره امتحان کنید.</string>
+    <string name="compare_permission">برای این کار مجوز دسترسی به مخاطبان لازم است.</string>
+    <string name="compare_same">این نسخهٔ پشتیبان از قبل در فهرست است.</string>
+    <string name="compare_wait">در حال بررسی مخاطبان…</string>
+    <string name="compare_save">ذخیرهٔ نسخهٔ پشتیبان ادغام‌شده</string>
+    <string name="compare_saved">نسخهٔ پشتیبان ادغام‌شده ذخیره شد.</string>
+    <string name="compare_saving">در حال ذخیرهٔ نسخهٔ پشتیبان ادغام‌شده…</string>
+    <string name="compare_save_note">نسخهٔ پشتیبان جدیدتر حفظ می‌شود و %1$d مخاطب قدیمی‌تر انتخاب‌شده جداگانه به آن افزوده می‌شوند. این کار ممکن است مخاطبان تکراری ایجاد کند. پرونده‌های اصلی تغییر نمی‌کنند.</string>
+    <string name="compare_encrypt">رمزگذاری</string>
+    <string name="compare_plain">ذخیره بدون رمزگذاری</string>
+    <string name="compare_review">تطبیق قابل‌اعتمادی پیدا نشد. پیش از افزودن نسخه‌ای جداگانه، مخاطبان جدیدتر را بررسی کنید.</string>
+    <string name="compare_before">نسخهٔ پشتیبان قدیمی‌تر</string>
+    <string name="compare_after">مخاطبان جدیدتر</string>
+    <string name="compare_fields">بازیابی فیلدها</string>
+    <string name="compare_copy">بازیابی یک نسخه</string>
+    <string name="compare_empty">در این نما مخاطبی نیست</string>
+    <string name="compare_select">انتخاب مخاطبان</string>
+    <string name="compare_merge_fields">مخاطب جدیدتر حفظ شود و اطلاعاتی که ندارد از مخاطب قدیمی‌تر اضافه شود؟ نام‌ها، عکس‌ها و مقادیر فعلی حفظ می‌شوند. گروه‌ها و پیوندهای برنامه‌ها کپی نمی‌شوند.</string>
+    <string name="compare_remove">این نسخهٔ پشتیبان از مقایسه حذف شود؟</string>
+    <string name="compare_status">%1$s (%2$d)</string>
+    <string-array name="compare_categories">
+        <item>مفقود</item>
+        <item>افزوده‌شده</item>
+        <item>تغییریافته</item>
+        <item>بدون تغییر</item>
+        <item>نیازمند بازبینی</item>
+    </string-array>
+</resources>

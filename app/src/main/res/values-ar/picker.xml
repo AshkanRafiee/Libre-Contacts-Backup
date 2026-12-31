@@ -1,0 +1,9 @@
+<resources>
+    <string name="picker_title">اختيار جهات الاتصال</string>
+    <string name="picker_search">الاسم أو رقم الهاتف أو البريد الإلكتروني</string>
+    <string name="picker_all">تحديد كل ما يظهر (%1$d)</string>
+    <string name="picker_empty">لم يتم العثور على جهات اتصال</string>
+    <string name="picker_loading">جارٍ تحميل جهات الاتصال…</string>
+    <string name="picker_unnamed">جهة اتصال بلا اسم</string>
+    <string name="picker_confirm">تأكيد (%1$d)</string>
+</resources>

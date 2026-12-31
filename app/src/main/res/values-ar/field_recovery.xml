@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">اختر أرقام الهاتف أو عناوين البريد الإلكتروني المفقودة</string>
+    <string name="field_recovery_unavailable">يمكن إضافة أرقام الهاتف وعناوين البريد الإلكتروني المفقودة فقط إلى جهة اتصال محلية واحدة. جهات الاتصال المرتبطة ببعضها أو بحساب غير مدعومة.</string>
+    <string name="field_recovery_permission">اسمح بقراءة جهات الاتصال وتعديلها، ثم افتح هذا الخيار مجددًا.</string>
+    <string name="field_recovery_review">مراجعة</string>
+    <string name="field_recovery_add">إضافة إلى جهة الاتصال</string>
+    <string name="field_recovery_confirm">هل تريد إضافة هذه القيم إلى جهة الاتصال المحلية «%1$s»؟ ستُصنّف ضمن «أخرى» وستُحفظ الحقول الحالية.\n%2$s</string>
+    <string name="field_recovery_done">تمت إضافة الحقول. أعد المقارنة لرؤية التغييرات.</string>
+    <string name="field_recovery_failed">تعذّر تأكيد التغييرات. تحقّق من أذونات جهات الاتصال وأعد المقارنة.</string>
+</resources>

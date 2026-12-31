@@ -1,0 +1,46 @@
+<resources>
+    <string name="compare_backups">مقارنة النسخ الاحتياطية</string>
+    <string name="compare_add">إضافة نسخة احتياطية</string>
+    <string name="compare_phone">المقارنة مع الهاتف</string>
+    <string name="compare_live">جهات الاتصال الحالية</string>
+    <string name="compare_intro">أضف نسخًا احتياطية لعرض التغييرات بترتيب التاريخ. انقر على نسخة لإزالتها. جهات اتصال شرائح SIM منفصلة ولا تدخل في المقارنة.</string>
+    <string name="compare_unknown">التاريخ غير معروف</string>
+    <string name="compare_order">التواريخ مفقودة أو متطابقة. هل تريد استخدام الترتيب المعروض واعتبار النسخة الأولى هي الأقدم؟</string>
+    <string name="compare_history">عرض التغييرات</string>
+    <string name="compare_interval">من %1$s\nإلى %2$s</string>
+    <string name="compare_summary">مفقودة: %1$d · مضافة: %2$d · معدّلة: %3$d · للمراجعة: %4$d</string>
+    <string name="compare_pick">اختيار جهات اتصال بشكل فردي</string>
+    <string name="compare_anyway">الاستعادة على أي حال</string>
+    <string name="compare_duplicates">قد تكون بعض جهات الاتصال (%1$d) موجودة على هذا الهاتف. قد تؤدي استعادتها إلى إنشاء نسخ مكرّرة. هل تريد مراجعة المفقودة فقط أم استعادة كل ما حدّدته؟</string>
+    <string name="compare_only_missing">مراجعة المفقودة</string>
+    <string name="compare_unchecked">تعذّر فحص جهات الاتصال الحالية. قد تؤدي الاستعادة إلى إنشاء نسخ مكرّرة.</string>
+    <string name="compare_password">اختر كلمة مرور من 8 أحرف على الأقل. تخصّ كلمة المرور هذا الملف الجديد فقط. احتفظ بها في مكان آمن.</string>
+    <string name="compare_failed">تعذّر إكمال الإجراء. تحقّق من الملف والأذونات والمساحة المتاحة.</string>
+    <string name="compare_memory">الذاكرة غير كافية. جرّب عددًا أقل من النسخ الاحتياطية أو نسخًا أصغر حجمًا.</string>
+    <string name="compare_permission">يتطلّب هذا الإجراء إذن الوصول إلى جهات الاتصال.</string>
+    <string name="compare_same">هذه النسخة الاحتياطية موجودة في القائمة بالفعل.</string>
+    <string name="compare_wait">جارٍ فحص جهات الاتصال…</string>
+    <string name="compare_save">حفظ النسخة الاحتياطية المدمجة</string>
+    <string name="compare_saved">تم حفظ النسخة الاحتياطية المدمجة.</string>
+    <string name="compare_saving">جارٍ حفظ النسخة الاحتياطية المدمجة…</string>
+    <string name="compare_save_note">ستُحفظ النسخة الاحتياطية الأحدث وتُضاف جهات الاتصال القديمة المحدّدة (%1$d) كإدخالات منفصلة. قد يؤدي ذلك إلى إنشاء نسخ مكرّرة. ستبقى الملفات الأصلية دون تغيير.</string>
+    <string name="compare_encrypt">تشفير</string>
+    <string name="compare_plain">حفظ دون تشفير</string>
+    <string name="compare_review">لم يُعثر على تطابق موثوق. راجع جهات الاتصال الأحدث قبل إضافة نسخة منفصلة.</string>
+    <string name="compare_before">النسخة الاحتياطية الأقدم</string>
+    <string name="compare_after">جهات الاتصال الأحدث</string>
+    <string name="compare_fields">استعادة الحقول</string>
+    <string name="compare_copy">استعادة نسخة</string>
+    <string name="compare_empty">لا توجد جهات اتصال في هذا العرض</string>
+    <string name="compare_select">تحديد جهات الاتصال</string>
+    <string name="compare_merge_fields">هل تريد الاحتفاظ بجهة الاتصال الأحدث وإضافة التفاصيل المفقودة من الأقدم؟ ستُحفظ الأسماء والصور والقيم الحالية. لن تُنسخ المجموعات وروابط التطبيقات.</string>
+    <string name="compare_remove">هل تريد إزالة هذه النسخة الاحتياطية من المقارنة؟</string>
+    <string name="compare_status">%1$s (%2$d)</string>
+    <string-array name="compare_categories">
+        <item>مفقودة</item>
+        <item>مضافة</item>
+        <item>معدّلة</item>
+        <item>دون تغيير</item>
+        <item>تحتاج إلى مراجعة</item>
+    </string-array>
+</resources>
