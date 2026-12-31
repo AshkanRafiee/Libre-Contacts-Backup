@@ -359,6 +359,7 @@ public final class BackupManager {
      */
     public static BackupArchiveReader.ArchiveData openArchive(Context c, Uri file, String password,
                                                                RestoreProgress progress) throws Exception {
+        if (progress == null) progress = (message, current, total) -> {};
         progress.phase(RestoreProgress.Phase.PREPARING);
         progress.update("Opening backup", 0, 0);
         byte[] data;

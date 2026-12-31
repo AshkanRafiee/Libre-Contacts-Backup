@@ -36,7 +36,7 @@ final class ComparisonFiles {
                 throw new IOException("Expected a backup document");
             }
             BackupArchiveReader.ArchiveData archive = BackupManager.openArchive(context, source,
-                    password == null ? null : new String(password), (message, current, total) -> {});
+                    password == null ? null : new String(password), null);
             AndroidContactsSnapshot snapshot = BackupManager.resolveSnapshot(archive);
             if (createdAt != null) {
                 createdAt.accept(displayableDate(archive.manifest == null ? null : archive.manifest.createdAt));

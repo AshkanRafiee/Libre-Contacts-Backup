@@ -49,7 +49,7 @@ public class ComparisonFilesTest {
                     } catch (IOException expected) { }
                 }
                 assertEquals(0, BackupManager.resolveSnapshot(BackupManager.openArchive(context, uri,
-                        password, (message, current, total) -> {})).getContactCount());
+                        password, null)).getContactCount());
             } finally {
                 file.delete();
             }
