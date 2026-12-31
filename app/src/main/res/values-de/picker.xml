@@ -1,0 +1,9 @@
+<resources>
+    <string name="picker_title">Kontakte auswählen</string>
+    <string name="picker_search">Name, Telefonnummer oder E-Mail-Adresse</string>
+    <string name="picker_all">Alle angezeigten auswählen (%1$d)</string>
+    <string name="picker_empty">Keine Kontakte gefunden</string>
+    <string name="picker_loading">Kontakte werden geladen…</string>
+    <string name="picker_unnamed">Kontakt ohne Namen</string>
+    <string name="picker_confirm">Bestätigen (%1$d)</string>
+</resources>

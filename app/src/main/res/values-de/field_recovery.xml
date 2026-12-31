@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">Fehlende Telefonnummern oder E-Mail-Adressen auswählen</string>
+    <string name="field_recovery_unavailable">Nur fehlende Telefonnummern und E-Mail-Adressen lassen sich bei einem einzelnen lokalen Kontakt ergänzen. Verknüpfte Kontakte und Kontakte aus Konten werden nicht unterstützt.</string>
+    <string name="field_recovery_permission">Erlaube das Lesen und Bearbeiten von Kontakten und öffne diese Option erneut.</string>
+    <string name="field_recovery_review">Prüfen</string>
+    <string name="field_recovery_add">Zum Kontakt hinzufügen</string>
+    <string name="field_recovery_confirm">Diese Angaben zum lokalen Kontakt „%1$s“ hinzufügen? Sie erhalten die Bezeichnung „Sonstige“. Vorhandene Felder bleiben erhalten.\n%2$s</string>
+    <string name="field_recovery_done">Felder hinzugefügt. Vergleiche erneut, um die Änderungen zu sehen.</string>
+    <string name="field_recovery_failed">Änderungen konnten nicht bestätigt werden. Prüfe die Kontaktberechtigungen und vergleiche erneut.</string>
+</resources>

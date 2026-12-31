@@ -1,0 +1,42 @@
+<resources>
+    <string name="compare_backups">Comparer les sauvegardes</string>
+    <string name="compare_add">Ajouter une sauvegarde</string>
+    <string name="compare_phone">Comparer avec le téléphone</string>
+    <string name="compare_live">Contacts actuels</string>
+    <string name="compare_intro">Ajoutez des sauvegardes pour voir les changements par ordre chronologique. Touchez une sauvegarde pour la retirer. Les répertoires des cartes SIM sont distincts et exclus de la comparaison.</string>
+    <string name="compare_unknown">Date inconnue</string>
+    <string name="compare_order">Certaines dates sont absentes ou identiques. Utiliser l’ordre affiché en considérant la première sauvegarde comme la plus ancienne ?</string>
+    <string name="compare_history">Voir les changements</string>
+    <string name="compare_interval">Du %1$s\nau %2$s</string>
+    <string name="compare_summary">%1$d manquants · %2$d ajoutés · %3$d modifiés · %4$d à vérifier</string>
+    <string name="compare_pick">Choisir les contacts un par un</string>
+    <string name="compare_anyway">Restaurer quand même</string>
+    <string name="compare_duplicates">%1$d contacts sont peut-être déjà sur ce téléphone. Les restaurer risque de créer des doublons. Vérifier uniquement les contacts manquants ou restaurer toute la sélection ?</string>
+    <string name="compare_only_missing">Vérifier les contacts manquants</string>
+    <string name="compare_unchecked">Impossible de vérifier les contacts actuels. La restauration risque de créer des doublons.</string>
+    <string name="compare_password">Choisissez au moins 8 caractères. Ce mot de passe ne sert que pour ce nouveau fichier. Gardez-le en lieu sûr.</string>
+    <string name="compare_failed">Impossible de terminer cette action. Vérifiez le fichier, les autorisations et l’espace disponible.</string>
+    <string name="compare_memory">Mémoire insuffisante. Essayez avec moins de sauvegardes ou des sauvegardes plus petites.</string>
+    <string name="compare_permission">Cette action nécessite l’autorisation d’accéder aux contacts.</string>
+    <string name="compare_same">Cette sauvegarde figure déjà dans la liste.</string>
+    <string name="compare_wait">Vérification des contacts…</string>
+    <string name="compare_save">Enregistrer la sauvegarde fusionnée</string>
+    <string name="compare_saved">Sauvegarde fusionnée enregistrée.</string>
+    <string name="compare_saving">Enregistrement de la sauvegarde fusionnée…</string>
+    <string name="compare_save_note">La sauvegarde la plus récente sera conservée et les %1$d contacts sélectionnés dans l’ancienne sauvegarde seront ajoutés sous forme de fiches distinctes. Cela risque de créer des doublons. Les fichiers d’origine resteront inchangés.</string>
+    <string name="compare_encrypt">Chiffrer</string>
+    <string name="compare_plain">Enregistrer sans chiffrement</string>
+    <string name="compare_review">Aucune correspondance fiable. Vérifiez les contacts plus récents avant d’ajouter une copie distincte.</string>
+    <string name="compare_before">Sauvegarde plus ancienne</string>
+    <string name="compare_after">Contacts plus récents</string>
+    <string name="compare_fields">Récupérer des champs</string>
+    <string name="compare_copy">Restaurer une copie</string>
+    <string name="compare_empty">Aucun contact dans cette vue</string>
+    <string name="compare_select">Sélectionner des contacts</string>
+    <string name="compare_merge_fields">Conserver la fiche la plus récente et y ajouter les informations manquantes de l’ancienne fiche ? Les noms, photos et valeurs existants seront conservés. Les groupes et les liens avec les applications ne seront pas copiés.</string>
+    <string name="compare_remove">Retirer cette sauvegarde de la comparaison ?</string>
+    <string name="compare_status">%1$s (%2$d)</string>
+    <string-array name="compare_categories">
+        <item>Manquants</item><item>Ajoutés</item><item>Modifiés</item><item>Inchangés</item><item>À vérifier</item>
+    </string-array>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="field_recovery_pick">Choisissez les numéros ou adresses e-mail manquants</string>
+    <string name="field_recovery_unavailable">Seuls les numéros de téléphone et les adresses e-mail manquants peuvent être ajoutés à un seul contact local. Les contacts liés ou associés à un compte ne sont pas pris en charge.</string>
+    <string name="field_recovery_permission">Autorisez la lecture et la modification des contacts, puis rouvrez cette option.</string>
+    <string name="field_recovery_review">Vérifier</string>
+    <string name="field_recovery_add">Ajouter au contact</string>
+    <string name="field_recovery_confirm">Ajouter ces données au contact local « %1$s » ? Elles porteront le libellé « Autre ». Les champs existants seront conservés.\n%2$s</string>
+    <string name="field_recovery_done">Champs ajoutés. Relancez la comparaison pour voir les changements.</string>
+    <string name="field_recovery_failed">Impossible de confirmer les changements. Vérifiez les autorisations d’accès aux contacts et relancez la comparaison.</string>
+</resources>

@@ -1,0 +1,42 @@
+<resources>
+    <string name="compare_backups">Comparar copias de seguridad</string>
+    <string name="compare_add">Añadir copia</string>
+    <string name="compare_phone">Comparar con el teléfono</string>
+    <string name="compare_live">Contactos actuales</string>
+    <string name="compare_intro">Añade copias para ver los cambios en orden cronológico. Toca una copia para quitarla. Las agendas de las tarjetas SIM se mantienen aparte y no se comparan.</string>
+    <string name="compare_unknown">Fecha desconocida</string>
+    <string name="compare_order">Faltan fechas o hay fechas iguales. ¿Usar el orden mostrado y considerar la primera copia como la más antigua?</string>
+    <string name="compare_history">Ver cambios</string>
+    <string name="compare_interval">De %1$s\na %2$s</string>
+    <string name="compare_summary">%1$d ausentes · %2$d añadidos · %3$d modificados · %4$d por revisar</string>
+    <string name="compare_pick">Elegir contactos uno a uno</string>
+    <string name="compare_anyway">Restaurar de todos modos</string>
+    <string name="compare_duplicates">Puede que %1$d contactos ya estén en este teléfono. Restaurarlos podría crear duplicados. ¿Revisar solo los que faltan o restaurar toda la selección?</string>
+    <string name="compare_only_missing">Revisar los que faltan</string>
+    <string name="compare_unchecked">No se pudieron comprobar los contactos actuales. La restauración podría crear duplicados.</string>
+    <string name="compare_password">Elige al menos 8 caracteres. Esta contraseña solo sirve para este archivo nuevo. Guárdala en un lugar seguro.</string>
+    <string name="compare_failed">No se pudo completar la acción. Comprueba el archivo, los permisos y el espacio disponible.</string>
+    <string name="compare_memory">Memoria insuficiente. Prueba con menos copias o con copias más pequeñas.</string>
+    <string name="compare_permission">Esta acción requiere permiso para acceder a los contactos.</string>
+    <string name="compare_same">Esta copia ya está en la lista.</string>
+    <string name="compare_wait">Comprobando contactos…</string>
+    <string name="compare_save">Guardar copia combinada</string>
+    <string name="compare_saved">Copia combinada guardada.</string>
+    <string name="compare_saving">Guardando copia combinada…</string>
+    <string name="compare_save_note">Se conservará la copia más reciente y se añadirán %1$d contactos seleccionados de la copia anterior como entradas independientes. Esto podría crear duplicados. Los archivos originales no se modificarán.</string>
+    <string name="compare_encrypt">Cifrar</string>
+    <string name="compare_plain">Guardar sin cifrar</string>
+    <string name="compare_review">No hay ninguna coincidencia fiable. Revisa los contactos más recientes antes de añadir una copia independiente.</string>
+    <string name="compare_before">Copia anterior</string>
+    <string name="compare_after">Contactos más recientes</string>
+    <string name="compare_fields">Recuperar campos</string>
+    <string name="compare_copy">Restaurar una copia</string>
+    <string name="compare_empty">No hay contactos en esta vista</string>
+    <string name="compare_select">Seleccionar contactos</string>
+    <string name="compare_merge_fields">¿Conservar la entrada más reciente y completar los datos que faltan con los de la anterior? Se conservarán los nombres, las fotos y los valores existentes. No se copiarán los grupos ni los vínculos con aplicaciones.</string>
+    <string name="compare_remove">¿Quitar esta copia de la comparación?</string>
+    <string name="compare_status">%1$s (%2$d)</string>
+    <string-array name="compare_categories">
+        <item>Ausentes</item><item>Añadidos</item><item>Modificados</item><item>Sin cambios</item><item>Por revisar</item>
+    </string-array>
+</resources>
