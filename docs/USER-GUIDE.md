@@ -63,6 +63,8 @@ Keep the original password somewhere safe outside the app. You’ll need it to o
 
 Identical contacts match one copy at a time, even when people share a number. Local and international numbers can match using Android’s normalized number or the SIM country. If a number is ambiguous, check the details before restoring. Formatting and digits in your contacts stay as entered.
 
+**Additional contact data** means a field from another app or an unfamiliar contact field changed. Comparison checks the values saved in the backup, including binary data and repeated entries, without displaying private app data. These unfamiliar fields aren’t merged individually into another contact.
+
 If either source is encrypted, the merged file also requires a password. Choose a new file in a location that supports checking for an empty file. The original backups stay unchanged.
 
 When comparing with your phone, **Recover fields** can add selected missing numbers or email addresses to a single writable local contact. Review the destination and values before confirming. Linked or account-managed entries aren’t edited. Compare again after changing your address book.
