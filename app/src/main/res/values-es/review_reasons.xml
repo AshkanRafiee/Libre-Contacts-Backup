@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">Varios contactos comparten este número</string>
+    <string name="compare_reason_email">Varios contactos comparten este correo</string>
+    <string name="compare_reason_source">Varios contactos comparten este ID de origen</string>
+    <string name="compare_reason_name">El nombre por sí solo no confirma la coincidencia</string>
+    <string name="compare_reason_conflict">Los formatos de los números de teléfono son incompatibles</string>
+    <string name="compare_reason_multiple">Los identificadores apuntan a personas distintas</string>
+</resources>

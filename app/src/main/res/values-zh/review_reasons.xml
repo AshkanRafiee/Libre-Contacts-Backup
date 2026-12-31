@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">多个联系人使用此号码</string>
+    <string name="compare_reason_email">多个联系人使用此邮箱地址</string>
+    <string name="compare_reason_source">多个联系人使用此来源 ID</string>
+    <string name="compare_reason_name">仅凭姓名无法确认是否为同一人</string>
+    <string name="compare_reason_conflict">电话号码格式冲突</string>
+    <string name="compare_reason_multiple">不同标识指向不同的人</string>
+</resources>

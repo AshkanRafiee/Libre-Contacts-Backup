@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">Bu numara birden fazla kişide kayıtlı</string>
+    <string name="compare_reason_email">Bu e-posta adresi birden fazla kişide kayıtlı</string>
+    <string name="compare_reason_source">Birden fazla kişi aynı kaynak kimliğine sahip</string>
+    <string name="compare_reason_name">Ad tek başına eşleşmeyi doğrulamaya yetmez</string>
+    <string name="compare_reason_conflict">Telefon numarası biçimleri uyuşmuyor</string>
+    <string name="compare_reason_multiple">Tanımlayıcılar farklı kişileri gösteriyor</string>
+</resources>

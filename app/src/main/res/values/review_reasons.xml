@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">Multiple contacts share this number</string>
+    <string name="compare_reason_email">Multiple contacts share this email address</string>
+    <string name="compare_reason_source">Multiple contacts share this source ID</string>
+    <string name="compare_reason_name">Name alone is not enough to confirm a match</string>
+    <string name="compare_reason_conflict">Phone number formats conflict</string>
+    <string name="compare_reason_multiple">Identifiers point to different people</string>
+</resources>

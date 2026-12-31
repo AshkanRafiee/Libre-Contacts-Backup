@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">تشترك عدة جهات اتصال في هذا الرقم</string>
+    <string name="compare_reason_email">تشترك عدة جهات اتصال في عنوان البريد الإلكتروني هذا</string>
+    <string name="compare_reason_source">تشترك عدة جهات اتصال في معرّف المصدر هذا</string>
+    <string name="compare_reason_name">الاسم وحده لا يكفي لتأكيد التطابق</string>
+    <string name="compare_reason_conflict">تنسيقات أرقام الهاتف متعارضة</string>
+    <string name="compare_reason_multiple">تشير المعرّفات إلى أشخاص مختلفين</string>
+</resources>

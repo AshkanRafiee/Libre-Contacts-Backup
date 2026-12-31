@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">چند مخاطب این شماره را دارند</string>
+    <string name="compare_reason_email">چند مخاطب این نشانی ایمیل را دارند</string>
+    <string name="compare_reason_source">چند مخاطب این شناسهٔ منبع را دارند</string>
+    <string name="compare_reason_name">نام به‌تنهایی برای تأیید تطابق کافی نیست</string>
+    <string name="compare_reason_conflict">قالب‌های شماره تلفن با هم سازگار نیستند</string>
+    <string name="compare_reason_multiple">شناسه‌ها به افراد متفاوتی اشاره دارند</string>
+</resources>

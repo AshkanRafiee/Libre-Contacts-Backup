@@ -1,0 +1,8 @@
+<resources>
+    <string name="compare_reason_phone">Mehrere Kontakte haben diese Nummer</string>
+    <string name="compare_reason_email">Mehrere Kontakte haben diese E-Mail-Adresse</string>
+    <string name="compare_reason_source">Mehrere Kontakte haben diese Quell-ID</string>
+    <string name="compare_reason_name">Der Name allein reicht zur Zuordnung nicht aus</string>
+    <string name="compare_reason_conflict">Die Rufnummernformate passen nicht zusammen</string>
+    <string name="compare_reason_multiple">Die Kennungen verweisen auf verschiedene Personen</string>
+</resources>
