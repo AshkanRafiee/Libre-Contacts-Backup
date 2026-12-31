@@ -42,13 +42,13 @@ public class ContactComparisonTest {
         return book;
     }
 
-    @Test public void identicalAddressBooksNeedNoReviewEvenWithSharedNumbersOrNoIdentifiers() {
+    @Test public void identicalAddressBooksNeedNoReviewEvenWithSharedNumbersOrNoIdentifiers() throws Exception {
         AndroidContactsSnapshot older = book(), newer = book();
         for (int i = 0; i < 767; i++) {
             String name = "Test " + i;
             String phone = "555" + (i < 12 ? i / 2 : i);
-            older.addContact(i >= 756 ? person(name) : person(name, row("phone_v2", phone)));
             AndroidContactSnapshot copy = i >= 756 ? person(name) : person(name, row("phone_v2", phone));
+            older.addContact(AndroidContactSnapshot.fromJson(copy.toJson()));
             copy.contactId = i + 1000;
             newer.addContact(copy);
         }
