@@ -58,8 +58,10 @@ Keep the original password somewhere safe outside the app. You’ll need it to o
 
 1. Tap **Compare backups**, then **Add backup** for each `.lcb` or `.lcb.enc` file. Unlock each encrypted file with its own password. To compare one backup with your current address book, choose **Compare with phone** and allow Contacts access.
 2. Choose **View changes** to compare files by creation date. With three or more backups, pick an interval to see what changed between consecutive backups. If dates are unavailable or tied, check the order before continuing. Tap a file to remove it from the list.
-3. Swipe across the category buttons to see counts for **Missing**, **Added**, **Modified**, **Needs review**, and **Unchanged**. Search within a category or tap a contact to see details. Missing means no match was found; it does not prove deletion. Names alone and conflicting matches need review. SIM phonebooks are excluded from comparison.
+3. Swipe across the category buttons to see counts for **Missing**, **Added**, **Modified**, **Needs review**, and **Unchanged**. Search within a category or tap a contact to see details. Missing means no match was found; it does not prove deletion. **Needs review** explains why a match is uncertain. SIM phonebooks are excluded from comparison.
 4. Use **Select contacts** to choose entries from the current view. Restore copies to your phone or, when comparing files, add selected older entries to a new copy of the newer backup. Adding copies can create duplicates. For a modified contact, tap the entry to save a merged backup with missing details added instead. The newer entry keeps its existing values. Groups and app links aren’t transferred by this field merge.
+
+Identical contacts match one copy at a time, even when people share a number. Local and international numbers can match using Android’s normalized number or the SIM country. If a number is ambiguous, check the details before restoring. Formatting and digits in your contacts stay as entered.
 
 If either source is encrypted, the merged file also requires a password. Choose a new file in a location that supports checking for an empty file. The original backups stay unchanged.
 
