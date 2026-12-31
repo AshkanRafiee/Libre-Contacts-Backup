@@ -7,8 +7,6 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.OperationApplicationException;
 import android.content.pm.PackageManager;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.RemoteException;
 import android.provider.ContactsContract;
 import android.provider.ContactsContract.CommonDataKinds.Email;
@@ -34,6 +32,11 @@ final class ContactFieldRecovery {
     private ContactFieldRecovery() {}
 
     static void show(MainActivity activity, AndroidContactSnapshot older, AndroidContactSnapshot current) {
+        show(activity, older, current, null);
+    }
+
+    static void show(MainActivity activity, AndroidContactSnapshot older, AndroidContactSnapshot current,
+                     Runnable onSuccess) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         List<DataRowSnapshot> choices = missing(older, current);
         if (choices.isEmpty()) {
@@ -66,13 +69,13 @@ final class ContactFieldRecovery {
                         selected.add(choices.get(i));
                         values.append('\n').append(labels[i]);
                     }
-                    if (!selected.isEmpty()) confirm(activity, current, selected, values);
+                    if (!selected.isEmpty()) confirm(activity, current, selected, values, onSuccess);
                 }).show();
         picker.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
     }
 
     private static void confirm(MainActivity activity, AndroidContactSnapshot current,
-                                List<DataRowSnapshot> selected, CharSequence values) {
+                                List<DataRowSnapshot> selected, CharSequence values, Runnable onSuccess) {
         new AlertDialog.Builder(activity).setTitle(R.string.field_recovery_add)
                 .setMessage(activity.getString(R.string.field_recovery_confirm, current.displayName, values))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -81,8 +84,12 @@ final class ContactFieldRecovery {
                     Context app = activity.getApplicationContext();
                     new Thread(() -> {
                         boolean ok = permitted(app) && add(app.getContentResolver(), current, selected);
-                        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app, ok
-                                ? R.string.field_recovery_done : R.string.field_recovery_failed, Toast.LENGTH_LONG).show());
+                        activity.runOnUiThread(() -> {
+                            Toast.makeText(app, ok ? R.string.field_recovery_done : R.string.field_recovery_failed,
+                                    Toast.LENGTH_LONG).show();
+                            if (ok && onSuccess != null && !activity.isFinishing() && !activity.isDestroyed())
+                                onSuccess.run();
+                        });
                     }, "contact-field-recovery").start();
                 }).show();
     }
@@ -103,30 +110,46 @@ final class ContactFieldRecovery {
     static List<DataRowSnapshot> missing(AndroidContactSnapshot older, AndroidContactSnapshot current) {
         ArrayList<DataRowSnapshot> result = new ArrayList<>();
         if (older == null || !local(current)) return result;
-        HashSet<String> seen = existing(current);
+        SeenValues seen = new SeenValues(current);
         for (RawContactSnapshot raw : older.rawContacts) {
             for (DataRowSnapshot row : raw.dataRows) {
-                if (eligible(row) && seen.add(key(row))) result.add(row);
+                if (eligible(row) && seen.add(row)) result.add(row);
             }
         }
         return result;
     }
 
-    private static HashSet<String> existing(AndroidContactSnapshot current) {
-        HashSet<String> seen = new HashSet<>();
-        for (DataRowSnapshot row : current.rawContacts.get(0).dataRows) {
-            seen.add(key(row));
-            if (Phone.CONTENT_ITEM_TYPE.equals(row.mimeType) && row.data4 != null)
-                seen.add(PhoneNumberUtils.normalizeNumber(row.data4));
-        }
-        return seen;
-    }
+    private static final class SeenValues {
+        private final HashSet<String> emails = new HashSet<>();
+        private final HashSet<String> national = new HashSet<>();
+        private final HashSet<String> international = new HashSet<>();
 
-    private static String key(DataRowSnapshot row) {
-        if (row.data1 == null) return null;
-        if (Phone.CONTENT_ITEM_TYPE.equals(row.mimeType)) return PhoneNumberUtils.normalizeNumber(row.data1);
-        if (Email.CONTENT_ITEM_TYPE.equals(row.mimeType)) return row.data1.trim().toLowerCase(Locale.ROOT);
-        return null;
+        SeenValues(AndroidContactSnapshot current) {
+            for (DataRowSnapshot row : current.rawContacts.get(0).dataRows) add(row);
+        }
+
+        boolean add(DataRowSnapshot row) {
+            if (Email.CONTENT_ITEM_TYPE.equals(row.mimeType))
+                return row.data1 != null && emails.add(row.data1.trim().toLowerCase(Locale.ROOT));
+            if (!Phone.CONTENT_ITEM_TYPE.equals(row.mimeType)) return false;
+            String number = PhoneNumberUtils.normalizeNumber(row.data1);
+            String canonical = PhoneNumberUtils.normalizeNumber(row.data4);
+            boolean duplicate = contains(number) || (!canonical.equals(number) && contains(canonical));
+            // Retain both aliases even when only one matched an earlier row.
+            if (!number.isEmpty()) (number.startsWith("+") ? international : national).add(number);
+            if (!canonical.isEmpty()) (canonical.startsWith("+") ? international : national).add(canonical);
+            return !duplicate;
+        }
+
+        @SuppressWarnings("deprecation") // Archive numbers may come from a different country than the device.
+        private boolean contains(String number) {
+            if (number.isEmpty()) return false;
+            boolean global = number.startsWith("+");
+            if ((global ? international : national).contains(number)) return true;
+            for (String known : global ? national : international)
+                if (PhoneNumberUtils.compare(known, number)) return true;
+            return false;
+        }
     }
 
     private static boolean eligible(DataRowSnapshot row) {
@@ -171,11 +194,12 @@ final class ContactFieldRecovery {
                     .withValue(Data.DATA_VERSION, row.dataVersion).withValue(Data.MIMETYPE, row.mimeType);
             if (Phone.CONTENT_ITEM_TYPE.equals(row.mimeType) || Email.CONTENT_ITEM_TYPE.equals(row.mimeType))
                 check.withValue(Data.DATA1, row.data1);
+            if (Phone.CONTENT_ITEM_TYPE.equals(row.mimeType)) check.withValue(Phone.NORMALIZED_NUMBER, row.data4);
             ops.add(check.withExpectedCount(1).build());
         }
-        HashSet<String> seen = existing(current);
+        SeenValues seen = new SeenValues(current);
         for (DataRowSnapshot row : selected) {
-            if (!eligible(row) || !seen.add(key(row))) return false;
+            if (!eligible(row) || !seen.add(row)) return false;
             ops.add(ContentProviderOperation.newInsert(Data.CONTENT_URI)
                     .withValue(Data.RAW_CONTACT_ID, raw.rawContactId).withValue(Data.MIMETYPE, row.mimeType)
                     .withValue(Data.DATA1, row.data1.trim()).withValue(Data.DATA2,

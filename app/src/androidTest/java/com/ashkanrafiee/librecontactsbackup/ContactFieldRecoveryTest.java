@@ -78,7 +78,7 @@ public class ContactFieldRecoveryTest {
     private AndroidContactSnapshot current() {
         RawContactSnapshot raw = new RawContactSnapshot(ContentUris.parseId(rawUri));
         String[] columns = {Data.CONTACT_ID, Data.DISPLAY_NAME, Data._ID, Data.DATA_VERSION,
-                Data.MIMETYPE, Data.DATA1};
+                Data.MIMETYPE, Data.DATA1, Data.DATA4};
         try (Cursor c = resolver.query(Data.CONTENT_URI, columns, Data.RAW_CONTACT_ID + "=?",
                 new String[]{Long.toString(raw.rawContactId)}, null)) {
             assertTrue(c.moveToFirst());
@@ -92,6 +92,7 @@ public class ContactFieldRecoveryTest {
                 row.rawContactId = raw.rawContactId;
                 row.dataId = c.getLong(2);
                 row.dataVersion = c.getInt(3);
+                row.data4 = c.getString(6);
                 assertTrue(row.dataId > 0 && row.dataVersion >= 0);
                 raw.addDataRow(row);
             } while (c.moveToNext());
@@ -142,6 +143,9 @@ public class ContactFieldRecoveryTest {
             assertFalse(ContactFieldRecovery.add(resolver, after,
                     singletonList(row(Phone.CONTENT_ITEM_TYPE, "+12025550112"))));
             assertEquals(3, current().getDataRowCount());
+            assertTrue(ContactFieldRecovery.add(resolver, after,
+                    singletonList(row(Phone.CONTENT_ITEM_TYPE, "+12025550113"))));
+            assertEquals(4, current().getDataRowCount());
             return;
         }
         fail("Missing recovered phone");
