@@ -36,6 +36,8 @@ public class ContactPickerTest {
         assertTrue(matches(entry("+44 20 7946 0123", null), "020 7946 0123"));
         assertTrue(matches(national, "ada"));
         assertFalse(matches(national, "bob"));
+        assertFalse(matches(national, "bob 7946"));
+        assertFalse(matches(national, "*7946#"));
     }
 
     @Test public void conflictingProviderNumberIsNotSearchable() {

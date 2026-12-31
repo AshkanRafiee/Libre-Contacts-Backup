@@ -42,8 +42,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 final class ContactPicker extends BaseAdapter {
+    private static final Pattern PHONE_QUERY = Pattern.compile("[\\p{Nd}\\p{Zs}+＋().-]+");
+
     static final class Entry {
         final AndroidContactSnapshot contact;
         final String label, search;
@@ -249,8 +252,8 @@ final class ContactPicker extends BaseAdapter {
     }
 
     static boolean matches(String search, String text, String normalized, String international) {
-        return search.contains(text) || (!normalized.isEmpty() && search.contains(normalized))
-                || (!international.isEmpty() && search.contains(international));
+        return search.contains(text) || (!international.isEmpty() && search.contains(international))
+                || (!normalized.isEmpty() && search.contains(normalized) && PHONE_QUERY.matcher(text).matches());
     }
 
     private void filter(String query) {
