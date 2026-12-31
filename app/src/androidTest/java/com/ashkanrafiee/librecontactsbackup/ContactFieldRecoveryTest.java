@@ -154,22 +154,54 @@ public class ContactFieldRecoveryTest {
     @Test public void normalizedPhoneMatchesNationalAndInternationalForms() {
         DataRowSnapshot national = row(Phone.CONTENT_ITEM_TYPE, "202-555-0112");
         national.data4 = "+12025550112";
-        assertDuplicatePhones(national, row(Phone.CONTENT_ITEM_TYPE, national.data4));
+        assertDuplicatePhones(national, row(Phone.CONTENT_ITEM_TYPE, national.data4), "");
     }
 
-    @Test public void nativeComparisonMatchesTrunkPrefixWithoutNormalizedNumber() {
+    @Test public void knownCountryMatchesTrunkPrefixWithoutNormalizedNumber() {
         assertDuplicatePhones(row(Phone.CONTENT_ITEM_TYPE, "020 7946 0123"),
-                row(Phone.CONTENT_ITEM_TYPE, "+44 20 7946 0123"));
+                row(Phone.CONTENT_ITEM_TYPE, "+44 20 7946 0123"), "GB");
     }
 
-    private void assertDuplicatePhones(DataRowSnapshot national, DataRowSnapshot international) {
+    @Test public void unknownCountryDoesNotGuessFromSuffix() {
+        AndroidContactSnapshot older = current();
+        List<DataRowSnapshot> phones = asList(row(Phone.CONTENT_ITEM_TYPE, "020 7946 0123"),
+                row(Phone.CONTENT_ITEM_TYPE, "+44 20 7946 0123"), row(Phone.CONTENT_ITEM_TYPE, "9460123"));
+        older.rawContacts.get(0).dataRows.addAll(phones);
+        assertEquals(phones, ContactFieldRecovery.missing(older, current()));
+    }
+
+    @Test public void unicodeFormattingPreservedAndReplayRejected() {
+        DataRowSnapshot phone = row(Phone.CONTENT_ITEM_TYPE, "+۱ (۲۰۲) ۵۵۵-۰۱۱۲");
+        assertTrue(ContactFieldRecovery.add(resolver, current(), singletonList(phone)));
+        AndroidContactSnapshot after = current();
+        for (DataRowSnapshot stored : after.rawContacts.get(0).dataRows)
+            if (Phone.CONTENT_ITEM_TYPE.equals(stored.mimeType)) assertEquals(phone.data1, stored.data1);
+        assertFalse(ContactFieldRecovery.add(resolver, after,
+                singletonList(row(Phone.CONTENT_ITEM_TYPE, "+12025550112"))));
+        assertEquals(3, current().getDataRowCount());
+    }
+
+    @Test public void unsafeAndContradictoryPhonesRejectedBeforeWrite() {
+        AndroidContactSnapshot older = current();
+        AndroidContactSnapshot before = current();
+        for (String value : asList("*123#", "123;456", "123,456", "123 x456", "123\n456", "---", "+12025550112")) {
+            DataRowSnapshot phone = row(Phone.CONTENT_ITEM_TYPE, value);
+            phone.data4 = "+12025550113";
+            older.rawContacts.get(0).addDataRow(phone);
+            assertFalse(ContactFieldRecovery.add(resolver, before, singletonList(phone)));
+        }
+        assertTrue(ContactFieldRecovery.missing(older, before).isEmpty());
+        assertEmails(email);
+    }
+
+    private void assertDuplicatePhones(DataRowSnapshot national, DataRowSnapshot international, String iso) {
         for (List<DataRowSnapshot> pair : asList(asList(national, international),
                 asList(international, national))) {
             AndroidContactSnapshot before = current();
             AndroidContactSnapshot older = current();
             older.rawContacts.get(0).dataRows.addAll(pair);
-            assertEquals(singletonList(pair.get(0)), ContactFieldRecovery.missing(older, before));
-            assertFalse(ContactFieldRecovery.add(resolver, before, pair));
+            assertEquals(singletonList(pair.get(0)), ContactFieldRecovery.missing(older, before, iso));
+            assertFalse(ContactFieldRecovery.add(resolver, before, pair, iso));
             assertEmails(email);
 
             DataRowSnapshot existing = pair.get(0);
@@ -180,8 +212,8 @@ public class ContactFieldRecoveryTest {
                 if (Phone.CONTENT_ITEM_TYPE.equals(stored.mimeType)) stored.data4 = existing.data4;
             }
             older.rawContacts.get(0).dataRows.remove(existing);
-            assertTrue(ContactFieldRecovery.missing(older, target).isEmpty());
-            assertFalse(ContactFieldRecovery.add(resolver, target, singletonList(pair.get(1))));
+            assertTrue(ContactFieldRecovery.missing(older, target, iso).isEmpty());
+            assertFalse(ContactFieldRecovery.add(resolver, target, singletonList(pair.get(1)), iso));
             assertEquals(1, resolver.delete(uri, null, null));
             assertEmails(email);
         }
