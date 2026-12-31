@@ -20,7 +20,7 @@ public final class ContactComparison {
     private ContactComparison() {}
 
     public enum Status { MISSING, ADDED, MODIFIED, UNCHANGED, REVIEW }
-    public enum Reason { PHONE, EMAIL, SOURCE, NAME, CONFLICT, MULTIPLE }
+    public enum Reason { PHONE, EMAIL, SOURCE, NAME, CONFLICT, MULTIPLE, GROUP }
 
     public static final class Entry {
         public final AndroidContactSnapshot before, after;
@@ -110,26 +110,27 @@ public final class ContactComparison {
         return matches;
     }
 
-    private static Map<String, String> groupTitles(AndroidContactsSnapshot source) {
-        Map<String, String> groups = new HashMap<>();
-        for (AndroidContactsSnapshot.GroupSnapshot g : source.groups) {
-            groups.put(Long.toString(g.groupId), text(g.title));
+    private static boolean unresolvedGroup(AndroidContactSnapshot contact, Index index) {
+        for (RawContactSnapshot raw : contact.rawContacts) {
+            for (DataRowSnapshot row : raw.dataRows) {
+                if (GROUP.equals(row.mimeType) && index.groups.get(text(row.data1)) == null) return true;
+            }
         }
-        return groups;
+        return false;
     }
 
     public static List<String> describe(AndroidContactSnapshot contact, AndroidContactsSnapshot source) {
-        return new ArrayList<>(fields(contact, groupTitles(source), "", Collections.emptyMap()).values());
+        return new ArrayList<>(fields(contact, ExactContacts.groups(source), "", Collections.emptyMap()).values());
     }
 
     private static final class Index {
         final Map<List<String>, AndroidContactSnapshot> owners = new HashMap<>();
-        final Map<String, String> groups;
+        final Map<String, List<String>> groups;
 
         final String iso;
         Index(AndroidContactsSnapshot snapshot, String iso, Set<AndroidContactSnapshot> paired) {
             this.iso = iso;
-            groups = groupTitles(snapshot);
+            groups = ExactContacts.groups(snapshot);
             for (AndroidContactSnapshot contact : snapshot.contacts) {
                 if (paired.contains(contact)) continue;
                 for (List<String> key : identities(contact, iso)) {
@@ -240,6 +241,7 @@ public final class ContactComparison {
             if (after == null && unmatchedNames.contains(name)) reason = Reason.NAME;
             else if (after != null && reverse.get(after) != before) reason = old.ambiguity(before, recent);
             else if (after != null && conflictingPhones(before, after, iso, aliases)) reason = Reason.CONFLICT;
+            else if (after != null && (unresolvedGroup(before, old) || unresolvedGroup(after, recent))) reason = Reason.GROUP;
             if (reason != null) {
                 if (after == null) reviewNames.add(name);
                 entries.add(new Entry(before, null, Status.REVIEW, Collections.emptyList(), Collections.emptyList(), reason));
@@ -248,6 +250,11 @@ public final class ContactComparison {
             Map<List<?>, String> left = fields(before, old.groups, iso, aliases);
             Map<List<?>, String> right = after == null ? Collections.emptyMap() : fields(after, recent.groups, iso, aliases);
             List<String> removed = difference(left, right), added = difference(right, left);
+            if (after != null && removed.isEmpty() && added.isEmpty() && before.rawContacts.size() > 1
+                    && !linkedFields(before, old, aliases).equals(linkedFields(after, recent, aliases))) {
+                removed.add("Linked contact details");
+                added.add("Linked contact details");
+            }
             Status status = after == null ? Status.MISSING
                     : removed.isEmpty() && added.isEmpty() ? Status.UNCHANGED : Status.MODIFIED;
             entries.add(new Entry(before, after, status, removed, added));
@@ -260,6 +267,17 @@ public final class ContactComparison {
             }
         }
         return entries;
+    }
+
+    // Equal aggregate fields can still have moved between linked records on the same account.
+    private static Map<Set<List<?>>, Integer> linkedFields(AndroidContactSnapshot contact, Index index, Map<String, String> aliases) {
+        Map<Set<List<?>>, Integer> parts = new HashMap<>();
+        for (RawContactSnapshot raw : contact.rawContacts) {
+            AndroidContactSnapshot part = new AndroidContactSnapshot(0, contact.displayName);
+            part.addRawContact(raw);
+            parts.merge(fields(part, index.groups, index.iso, aliases).keySet(), 1, Integer::sum);
+        }
+        return parts;
     }
 
     private static List<String> difference(Map<List<?>, String> left, Map<List<?>, String> right) {
@@ -304,49 +322,72 @@ public final class ContactComparison {
         }
     }
 
-    private static Map<List<?>, String> fields(AndroidContactSnapshot contact, Map<String, String> groups,
+    private static Map<List<?>, String> fields(AndroidContactSnapshot contact, Map<String, List<String>> groups,
                                                String iso, Map<String, String> aliases) {
         Map<List<?>, String> fields = new LinkedHashMap<>();
+        Map<List<?>, Integer> counts = new HashMap<>();
         String name = text(contact.displayName);
         if (!name.isEmpty()) fields.put(Arrays.asList("display", name), "Display name: " + name);
         for (RawContactSnapshot raw : contact.rawContacts) {
-            if (raw.starred != 0) fields.put(Collections.singletonList("starred"), "Favorite");
+            List<String> account = Arrays.asList(text(raw.accountType), text(raw.accountName), text(raw.dataSet));
+            if (contact.rawContacts.size() > 1 || Collections.frequency(account, "") != account.size())
+                add(fields, counts, Arrays.asList(account, "account"), "Contact account");
+            if (!text(raw.displayName).isEmpty() && !text(raw.displayName).equals(name))
+                add(fields, counts, Arrays.asList(account, "display", raw.displayName), "Display name: " + raw.displayName);
+            if (raw.starred != 0) add(fields, counts, Arrays.asList(account, "starred"), "Favorite");
+            if (raw.sendToVoicemail != 0) add(fields, counts, Arrays.asList(account, "voicemail"), "Send to voicemail");
+            if (!text(raw.customRingtone).isEmpty())
+                fields.put(Arrays.asList(account, "ringtone", raw.customRingtone), "Custom ringtone");
             if (present(raw.displayPhoto)) {
-                fields.put(Arrays.asList("displayPhoto", ByteBuffer.wrap(raw.displayPhoto)), "Photo");
+                add(fields, counts, Arrays.asList(account, "displayPhoto", ByteBuffer.wrap(raw.displayPhoto)), "Photo");
             }
             for (DataRowSnapshot row : raw.dataRows) {
+                boolean phone = PHONE.equals(row.mimeType);
+                Object primary = row.data1 == null ? "" : row.data1;
+                String description;
                 if (GROUP.equals(row.mimeType)) {
-                    String title = text(groups.get(text(row.data1)));
-                    if (!title.isEmpty()) fields.put(Arrays.asList(GROUP, title), "Group: " + title);
+                    List<String> group = groups.get(text(row.data1));
+                    primary = group;
+                    description = group == null ? "Group" : "Group: " + group.get(0);
                 } else if (PHOTO.equals(row.mimeType)) {
-                    if (present(row.data15)) fields.put(Arrays.asList(PHOTO, ByteBuffer.wrap(row.data15)), "Photo thumbnail");
+                    description = "Photo thumbnail";
                 } else {
                     String label = label(row.mimeType);
-                    if (label == null) continue;
-                    List<String> key = new ArrayList<>();
-                    key.add(row.mimeType);
-                    String primary = text(row.data1);
-                    if (PHONE.equals(row.mimeType)) {
+                    if (phone) {
                         PhoneIdentity number = phone(row, iso);
-                        if (primary.isEmpty()) primary = number.international;
                         String canonical = number.international.isEmpty() ? aliases.getOrDefault(number.local, number.local) : number.international;
-                        key.add(canonical.isEmpty() ? primary : canonical);
-                    } else key.add(value(row));
-                    StringBuilder detail = new StringBuilder(primary);
-                    for (int i = 2; i <= 14; i++) {
-                        if (PHONE.equals(row.mimeType) && i == 4) continue; // provider-normalized number
-                        String part = text(row.getData(i));
-                        key.add(part);
-                        if (!part.isEmpty()) {
-                            if (detail.length() > 0) detail.append(" · ");
-                            detail.append(i == 2 ? typeLabel(row.mimeType, part) : part);
-                        }
-                    }
-                    if (detail.length() > 0) fields.put(key, label + ": " + detail);
+                        if (!canonical.isEmpty()) primary = canonical;
+                    } else if (EMAIL.equals(row.mimeType)) primary = value(row);
+                    description = describeRow(row, label);
                 }
+                List<?> key = Arrays.asList(account, ExactContacts.rowValues(row, primary, phone));
+                add(fields, counts, key, description);
+                if (row.isPrimary != 0) add(fields, counts, Arrays.asList(key, "preferred"), "Preferred: " + description);
+                if (row.isSuperPrimary != 0) add(fields, counts, Arrays.asList(key, "default"), "Default: " + description);
+                if (!text(row.customRingtone).isEmpty())
+                    fields.put(Arrays.asList(account, "ringtone", row.customRingtone), "Custom ringtone");
             }
         }
         return fields;
+    }
+
+    private static void add(Map<List<?>, String> fields, Map<List<?>, Integer> counts, List<?> key, String label) {
+        int occurrence = counts.merge(key, 1, Integer::sum);
+        fields.put(Arrays.asList(key, occurrence), label);
+    }
+
+    private static String describeRow(DataRowSnapshot row, String label) {
+        // Provider-specific columns can contain private identifiers. Compare them without displaying them.
+        if (label == null) return present(row.data15) ? "Additional contact data (binary)" : "Additional contact data";
+        StringBuilder detail = new StringBuilder(text(row.data1));
+        for (int i = 2; i <= 14; i++) {
+            if (PHONE.equals(row.mimeType) && i == 4) continue;
+            String part = text(row.getData(i));
+            if (part.isEmpty()) continue;
+            if (detail.length() > 0) detail.append(" · ");
+            detail.append(i == 2 ? typeLabel(row.mimeType, part) : part);
+        }
+        return (present(row.data15) ? "Binary data: " : "") + label + ": " + detail;
     }
 
     /** Copy current data. Keep recovered values local and never replace an existing name or photo. */

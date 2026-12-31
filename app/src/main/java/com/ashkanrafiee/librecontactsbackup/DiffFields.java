@@ -10,6 +10,14 @@ final class DiffFields {
             case "Favorite": return context.getString(R.string.diff_field_favorite);
             case "Photo": return context.getString(R.string.diff_field_photo);
             case "Photo thumbnail": return context.getString(R.string.diff_field_thumbnail);
+            case "Group": return context.getString(R.string.diff_field_group);
+            case "Additional contact data": return context.getString(R.string.diff_field_extra);
+            case "Additional contact data (binary)": return context.getString(R.string.diff_field_extra)
+                    + " · " + context.getString(R.string.diff_field_binary);
+            case "Custom ringtone": return context.getString(R.string.diff_field_ringtone);
+            case "Send to voicemail": return context.getString(R.string.diff_field_voicemail);
+            case "Contact account": return context.getString(R.string.diff_field_account);
+            case "Linked contact details": return context.getString(R.string.diff_field_linked);
         }
 
         // Values can contain any separator or label, including phone and email types.
@@ -17,6 +25,9 @@ final class DiffFields {
         if (end < 0) return field;
         int label;
         switch (field.substring(0, end)) {
+            case "Preferred": return context.getString(R.string.diff_field_preferred) + ": " + display(context, field.substring(end + 2));
+            case "Default": return context.getString(R.string.diff_field_default) + ": " + display(context, field.substring(end + 2));
+            case "Binary data": return context.getString(R.string.diff_field_binary) + " · " + display(context, field.substring(end + 2));
             case "Display name": label = R.string.diff_field_display_name; break;
             case "Group": label = R.string.diff_field_group; break;
             case "Name": label = R.string.diff_field_name; break;
@@ -33,6 +44,6 @@ final class DiffFields {
             case "SIP address": label = R.string.diff_field_sip; break;
             default: return field;
         }
-        return context.getString(label) + field.substring(end);
+        return context.getString(label) + (end + 2 == field.length() ? "" : field.substring(end));
     }
 }

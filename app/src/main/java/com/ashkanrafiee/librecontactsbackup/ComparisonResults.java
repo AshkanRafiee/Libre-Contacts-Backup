@@ -169,6 +169,7 @@ final class ComparisonResults extends BaseAdapter {
             case SOURCE: return R.string.compare_reason_source;
             case NAME: return R.string.compare_reason_name;
             case CONFLICT: return R.string.compare_reason_conflict;
+            case GROUP: return R.string.compare_reason_group;
             default: return R.string.compare_reason_multiple;
         }
     }

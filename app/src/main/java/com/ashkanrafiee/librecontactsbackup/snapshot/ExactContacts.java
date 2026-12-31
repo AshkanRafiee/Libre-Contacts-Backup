@@ -37,7 +37,7 @@ public final class ExactContacts {
         return matches;
     }
 
-    private static Map<String, List<String>> groups(AndroidContactsSnapshot snapshot) {
+    static Map<String, List<String>> groups(AndroidContactsSnapshot snapshot) {
         Map<String, List<String>> byId = new HashMap<>();
         Set<List<String>> seen = new HashSet<>(), ambiguous = new HashSet<>();
         for (GroupSnapshot group : snapshot.groups) {
@@ -61,19 +61,13 @@ public final class ExactContacts {
         for (RawContactSnapshot raw : contact.rawContacts) {
             Map<List<?>, Integer> rows = new HashMap<>();
             for (DataRowSnapshot row : raw.dataRows) {
-                List<Object> fields = new ArrayList<>(19);
-                fields.add(text(row.mimeType));
+                Object primary = text(row.data1);
                 if ("vnd.android.cursor.item/group_membership".equals(row.mimeType)) {
                     List<String> group = groups.get(text(row.data1).trim());
                     if (group == null) return null;
-                    fields.add(group);
-                } else {
-                    fields.add(text(row.data1));
+                    primary = group;
                 }
-                // Photo DATA14 is the provider-local PHOTO_FILE_ID.
-                int last = "vnd.android.cursor.item/photo".equals(row.mimeType) ? 13 : 14;
-                for (int i = 2; i <= last; i++) fields.add(text(row.getData(i)));
-                fields.add(bytes(row.data15));
+                List<Object> fields = rowValues(row, primary, false);
                 fields.add(row.isPrimary);
                 fields.add(row.isSuperPrimary);
                 fields.add(text(row.customRingtone));
@@ -84,6 +78,21 @@ public final class ExactContacts {
                     bytes(raw.displayPhoto), rows), 1, Integer::sum);
         }
         return Arrays.asList(text(contact.displayName), raws);
+    }
+
+    // Compare all captured columns, including those belonging to unfamiliar apps.
+    static List<Object> rowValues(DataRowSnapshot row, Object primary, boolean normalizedPhone) {
+        List<Object> fields = new ArrayList<>(19);
+        fields.add(text(row.mimeType));
+        fields.add(primary);
+        // Photo DATA14 is the provider-local PHOTO_FILE_ID.
+        int last = "vnd.android.cursor.item/photo".equals(row.mimeType) ? 13 : 14;
+        for (int i = 2; i <= last; i++) {
+            if (normalizedPhone && i == 4) continue;
+            fields.add(text(row.getData(i)));
+        }
+        fields.add(bytes(row.data15));
+        return fields;
     }
 
     private static String text(String value) { return value == null ? "" : value; }

@@ -1,6 +1,7 @@
 package com.ashkanrafiee.librecontactsbackup;
 
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.compare;
+import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.recoverMissing;
 import static org.junit.Assert.*;
 
 import android.util.Base64;
@@ -79,6 +80,19 @@ public class ExtraFieldsTest {
         checkChanges(extra(null, null, "private-old"), extra(null, null, "private-new"));
     }
 
+    @Test public void customFieldsStayPrivateAndAreNotTransferredByFieldRecovery() {
+        RawContactSnapshot source = raw(extra("private-value", "private-id", null));
+        Entry change = modified(source, raw());
+        assertEquals(Collections.singletonList("Additional contact data"), change.removed);
+        assertEquals(1, recoverMissing(change.before, change.after).getDataRowCount());
+    }
+
+    @Test public void sameValuesFromDifferentAppsAreDifferentFields() {
+        DataRowSnapshot first = extra("same", null, null), second = extra("same", null, null);
+        second.mimeType = "vnd.android.cursor.item/vnd.other.extra";
+        modified(raw(first), raw(second));
+    }
+
     @Test public void duplicateCountsMatterButRowOrderDoesNot() {
         DataRowSnapshot a = extra("A", null, null), copy = extra("A", null, null);
         DataRowSnapshot b = extra(null, "B", null);
@@ -104,5 +118,29 @@ public class ExtraFieldsTest {
         voicemail.sendToVoicemail = 1;
         modified(raw(), ringtone);
         modified(raw(), voicemail);
+    }
+
+    @Test public void movingFieldBetweenLinkedRecordsIsVisible() {
+        DataRowSnapshot field = extra("hidden", null, null);
+        AndroidContactsSnapshot left = book(raw(field)), right = book(raw());
+        left.contacts.get(0).addRawContact(new RawContactSnapshot(8));
+        RawContactSnapshot second = new RawContactSnapshot(8);
+        second.addDataRow(field);
+        right.contacts.get(0).addRawContact(second);
+        assertEquals(Status.MODIFIED, compare(left, right).get(0).status);
+    }
+
+    @Test public void unresolvedGroupsAreNotSilentlyEqual() {
+        DataRowSnapshot group = new DataRowSnapshot("vnd.android.cursor.item/group_membership");
+        group.data1 = "9";
+        assertEquals(Status.REVIEW, compare(book(raw(group)), book(raw(group))).get(0).status);
+    }
+
+    @Test public void rowEditDoesNotReportUnchangedRingtone() {
+        DataRowSnapshot first = extra("a", null, null), second = extra("b", null, null);
+        first.customRingtone = second.customRingtone = "content://media/42";
+        Entry entry = modified(raw(first), raw(second));
+        assertFalse(entry.removed.contains("Custom ringtone"));
+        assertFalse(entry.added.contains("Custom ringtone"));
     }
 }
