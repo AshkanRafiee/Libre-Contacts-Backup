@@ -22,6 +22,15 @@ import static org.junit.Assert.*;
 public class ComparisonFilesTest {
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
+    @Test public void onlyDisplayableManifestDatesReachComparison() {
+        String valid = "2026-01-01T00:00:00.123456Z";
+        assertEquals(valid, ComparisonFiles.displayableDate(valid));
+        assertNull(ComparisonFiles.displayableDate(null));
+        assertNull(ComparisonFiles.displayableDate("invalid"));
+        assertNull(ComparisonFiles.displayableDate("+999999999-12-31T23:59:59Z"));
+        assertNull(ComparisonFiles.displayableDate("-999999999-01-01T00:00:00Z"));
+    }
+
     @Test public void exportsOpenWithRegularRestoreAndCannotBeReused() throws Exception {
         for (String password : new String[]{"", "test export"}) {
             File file = File.createTempFile("merged", ".lcb", context.getCacheDir());

@@ -17,6 +17,7 @@ import java.io.OutputStream;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.function.Consumer;
 
 /** Worker-thread operations. Password arrays are consumed and cleared on return. */
@@ -37,17 +38,21 @@ final class ComparisonFiles {
                     password == null ? null : new String(password), (message, current, total) -> {});
             AndroidContactsSnapshot snapshot = BackupManager.resolveSnapshot(archive);
             if (createdAt != null) {
-                String date = archive.manifest == null ? null : archive.manifest.createdAt;
-                try {
-                    if (date != null) Instant.parse(date);
-                } catch (DateTimeParseException invalid) {
-                    date = null;
-                }
-                createdAt.accept(date);
+                createdAt.accept(displayableDate(archive.manifest == null ? null : archive.manifest.createdAt));
             }
             return snapshot;
         } finally {
             if (password != null) Arrays.fill(password, '\0');
+        }
+    }
+
+    static String displayableDate(String date) {
+        if (date == null) return null;
+        try {
+            Date.from(Instant.parse(date));
+            return date;
+        } catch (DateTimeParseException | IllegalArgumentException invalid) {
+            return null;
         }
     }
 
