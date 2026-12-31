@@ -46,6 +46,7 @@ public class ContactsSnapshotReaderTest {
 
     @Test public void comparisonPropagatesGroupQueryFailure() {
         Context context = context(ContactsContract.Groups.CONTENT_URI, true);
+        assertEquals(0, ContactsSnapshotReader.readIdentities(context).getContactCount());
         assertEquals(0, ContactsSnapshotReader.read(context).getContactCount());
         try {
             ContactsSnapshotReader.readForComparison(context);

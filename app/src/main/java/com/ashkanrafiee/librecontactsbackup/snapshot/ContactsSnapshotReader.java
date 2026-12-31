@@ -115,15 +115,19 @@ public final class ContactsSnapshotReader {
      * @return Complete lossless snapshot of all contacts
      */
     public static AndroidContactsSnapshot read(Context context) {
-        return read(context, false);
+        return read(context, false, false);
     }
 
     /** Never interpret an unavailable provider table as deleted contact data. */
     public static AndroidContactsSnapshot readForComparison(Context context) {
-        return read(context, true);
+        return read(context, true, false);
     }
 
-    private static AndroidContactsSnapshot read(Context context, boolean strict) {
+    public static AndroidContactsSnapshot readIdentities(Context context) {
+        return read(context, true, true);
+    }
+
+    private static AndroidContactsSnapshot read(Context context, boolean strict, boolean identitiesOnly) {
         AndroidContactsSnapshot snapshot = new AndroidContactsSnapshot();
         ContentResolver resolver = context.getContentResolver();
 
@@ -132,9 +136,11 @@ public final class ContactsSnapshotReader {
 
         readContacts(resolver, contactMap, strict);
         readRawContacts(resolver, contactMap, rawContactMap, strict);
-        readDataRows(resolver, rawContactMap, strict);
-        readDisplayPhotos(resolver, rawContactMap);
-        readGroups(resolver, snapshot, strict);
+        readDataRows(resolver, rawContactMap, strict, identitiesOnly);
+        if (!identitiesOnly) {
+            readDisplayPhotos(resolver, rawContactMap);
+            readGroups(resolver, snapshot, strict);
+        }
 
         // A Contact whose only RawContact(s) were soft-deleted (or any other
         // provider edge case) can end up with zero live RawContacts attached.
@@ -296,12 +302,14 @@ public final class ContactsSnapshotReader {
 
     private static void readDataRows(ContentResolver resolver,
                                       LinkedHashMap<Long, AndroidContactSnapshot.RawContactSnapshot> rawContactMap,
-                                      boolean strict) {
+                                      boolean strict, boolean identitiesOnly) {
 
         Cursor cursor = resolver.query(
                 ContactsContract.Data.CONTENT_URI,
                 DATA_PROJECTION,
-                null, null,
+                identitiesOnly ? ContactsContract.Data.MIMETYPE + " IN (?,?)" : null,
+                identitiesOnly ? new String[]{ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
+                        ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE} : null,
                 ContactsContract.Data.RAW_CONTACT_ID + " ASC"
         );
 

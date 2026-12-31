@@ -28,6 +28,7 @@ import com.ashkanrafiee.librecontactsbackup.retention.RetentionPolicy;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactsSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.AndroidContactSnapshot;
 import com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison;
+import com.ashkanrafiee.librecontactsbackup.snapshot.ContactsSnapshotReader;
 import com.ashkanrafiee.librecontactsbackup.snapshot.SnapshotSelection;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalysis;
 import com.ashkanrafiee.librecontactsbackup.snapshot.BackupAnalyzer;
@@ -1240,16 +1241,13 @@ public class MainActivity extends Activity {
             return;
         }
         comparison.work(() -> {
-            List<AndroidContactSnapshot> missing = new ArrayList<>();
+            List<AndroidContactSnapshot> missing;
             try {
-                AndroidContactsSnapshot phone = ComparisonFiles.phone(this);
-                for (ContactComparison.Entry entry : ContactComparison.compare(snapshot, phone)) {
-                    if (entry.status == ContactComparison.Status.MISSING) missing.add(entry.before);
-                }
-            } catch (Exception unavailable) {
-                return () -> new AlertDialog.Builder(this).setMessage(R.string.compare_unchecked)
+                missing = ContactComparison.missingFromPhone(snapshot, ContactsSnapshotReader.readIdentities(this));
+            } catch (Exception | OutOfMemoryError unavailable) {
+                return () -> track(new AlertDialog.Builder(this).setMessage(R.string.compare_unchecked)
                         .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.compare_anyway, (d, w) -> restoreAll.run()).show();
+                        .setPositiveButton(R.string.compare_anyway, (d, w) -> restoreAll.run()).show());
             }
             int matches = snapshot.contacts.size() - missing.size();
             if (matches == 0) return restoreAll;

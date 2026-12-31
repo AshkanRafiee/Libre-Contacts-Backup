@@ -3,6 +3,7 @@ package com.ashkanrafiee.librecontactsbackup;
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.compare;
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.candidates;
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.describe;
+import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.missingFromPhone;
 import static com.ashkanrafiee.librecontactsbackup.snapshot.ContactComparison.recoverMissing;
 import static org.junit.Assert.*;
 
@@ -38,6 +39,15 @@ public class ContactComparisonTest {
         AndroidContactsSnapshot book = new AndroidContactsSnapshot();
         Collections.addAll(book.contacts, people);
         return book;
+    }
+
+    @Test public void duplicatePreflightExcludesNamesakesAndAmbiguousNumbers() {
+        AndroidContactSnapshot missing = person("Missing", row("phone_v2", "3322"));
+        AndroidContactsSnapshot backup = book(person("Alex"), missing, person("B", row("phone_v2", "55-55")));
+        AndroidContactsSnapshot phone = book(person("alex"), person("C", row("phone_v2", "5555")),
+                person("D", row("phone_v2", "5555")));
+        assertEquals(Collections.singletonList(missing), missingFromPhone(backup, phone));
+        assertEquals(backup.contacts, missingFromPhone(backup, book()));
     }
 
     @Test public void candidatesPreferEverySharedIdentityOverNamesakesAndPreserveOrder() {

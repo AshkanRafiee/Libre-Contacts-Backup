@@ -153,6 +153,23 @@ public final class ContactComparison {
         return false;
     }
 
+    /** Duplicate warnings only need possible matches, never photos or full field differences. */
+    public static List<AndroidContactSnapshot> missingFromPhone(AndroidContactsSnapshot source, AndroidContactsSnapshot phone) {
+        Index index = new Index(phone);
+        Set<String> names = new HashSet<>();
+        for (AndroidContactSnapshot contact : phone.contacts) {
+            String name = text(contact.displayName);
+            if (!name.isEmpty()) names.add(name.toLowerCase(Locale.ROOT));
+        }
+        List<AndroidContactSnapshot> missing = new ArrayList<>();
+        for (AndroidContactSnapshot contact : source.contacts) {
+            if (!names.contains(text(contact.displayName).toLowerCase(Locale.ROOT)) && index.candidate(contact) == null) {
+                missing.add(contact);
+            }
+        }
+        return missing;
+    }
+
     /** Match only reciprocal, unique candidates. Never pick a winner by iteration order. */
     public static List<Entry> compare(AndroidContactsSnapshot older, AndroidContactsSnapshot newer) {
         Index old = new Index(older), recent = new Index(newer);
