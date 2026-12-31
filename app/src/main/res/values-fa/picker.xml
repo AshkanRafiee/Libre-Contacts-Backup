@@ -1,0 +1,9 @@
+<resources>
+    <string name="picker_title">انتخاب مخاطبان</string>
+    <string name="picker_search">نام، شماره تلفن یا ایمیل</string>
+    <string name="picker_all">انتخاب همهٔ موارد نمایش‌داده‌شده (%1$d)</string>
+    <string name="picker_empty">مخاطبی پیدا نشد</string>
+    <string name="picker_loading">در حال بارگیری مخاطبان…</string>
+    <string name="picker_unnamed">مخاطب بدون نام</string>
+    <string name="picker_confirm">تأیید (%1$d)</string>
+</resources>
